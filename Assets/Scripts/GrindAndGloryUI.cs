@@ -159,7 +159,7 @@ namespace GrindAndGlory
                 CreateText(showcase.transform, "Name", h.DisplayName.Split('(')[0].Trim(), new Vector2(x, -150f), new Vector2(190f, 45f), 27, Color.white, FontStyle.Bold);
             }
             CreateText(showcase.transform, "Caption", "3 anh hùng • 3 vùng đất\nMột hành trình sinh tồn", new Vector2(0f, -260f), new Vector2(580f, 90f), 25, new Color(0.65f, 0.73f, 0.82f));
-            CreateText(_mainMenuPanel.transform, "Footer", "WASD  Di chuyển      SPACE  Lướt né      ESC  Tạm dừng", new Vector2(0f, -465f), new Vector2(1700f, 45f), 23, new Color(0.55f, 0.64f, 0.73f));
+            CreateText(_mainMenuPanel.transform, "Footer", "WASD  Di chuyển      CHUỘT  Ngắm bắn 360°      [T]  Đổi chế độ ngắm      SPACE  Lướt né      ESC  Tạm dừng", new Vector2(0f, -465f), new Vector2(1800f, 45f), 22, new Color(0.55f, 0.64f, 0.73f));
         }
 
         // ==================== 2. PRE-GAME SETUP PANEL ====================
@@ -847,9 +847,9 @@ namespace GrindAndGlory
             string dashStatus = p.DashCooldownRemaining <= 0.01f
                 ? "<color=#66FF99>[Space] Lướt: SẴN SÀNG</color>"
                 : $"<color=#FFD166>[Space] Lướt: {p.DashCooldownRemaining:F1}s</color>";
-            string aimStatus = p.AutoAimEnabled
-                ? "<color=#7FD8FF>[T] Ngắm: TỰ ĐỘNG</color>"
-                : "<color=#CCCCCC>[T] Ngắm: HƯỚNG ĐI</color>";
+            string aimStatus = p.AimMode == PlayerAimMode.MouseCursor
+                ? "<color=#FFE066>[T] Ngắm: CHUỘT</color>"
+                : (p.AimMode == PlayerAimMode.AutoTarget ? "<color=#7FD8FF>[T] Ngắm: TỰ ĐỘNG</color>" : "<color=#CCCCCC>[T] Ngắm: HƯỚNG ĐI</color>");
             string buffs = "";
             if (p.GodMode) buffs += " <color=#FFE066>[BẤT TỬ]</color>";
             if (p.EggSpeedBuffRemaining > 0f) buffs += $" <color=#66FFFF>[TĂNG TỐC {p.EggSpeedBuffRemaining:F1}s]</color>";

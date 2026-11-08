@@ -109,6 +109,37 @@ namespace GrindAndGlory
 #endif
             return -1;
         }
+
+        public static Vector2 GetMouseScreenPosition()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                return mouse.position.ReadValue();
+            }
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return Input.mousePosition;
+#else
+            return new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+#endif
+        }
+
+        public static bool TryGetMouseWorldPosition(out Vector2 worldPos)
+        {
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                worldPos = Vector2.zero;
+                return false;
+            }
+            Vector2 screenPos = GetMouseScreenPosition();
+            float zDist = Mathf.Abs(cam.transform.position.z);
+            Vector3 wp = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, zDist));
+            worldPos = new Vector2(wp.x, wp.y);
+            return true;
+        }
     }
 
     public class AudioManager : MonoBehaviour

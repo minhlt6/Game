@@ -17,6 +17,13 @@ namespace GrindAndGlory
         public int CardStyleIndex; // 0 = Pink (Main/Weapon), 1 = Blue (Sub Weapon), 2 = Silver (Passive Skill)
     }
 
+    public enum PlayerAimMode
+    {
+        MouseCursor = 0,
+        AutoTarget = 1,
+        MoveDirection = 2
+    }
+
     public class PlayerController : MonoBehaviour
     {
         public static PlayerController Instance { get; private set; }
@@ -34,7 +41,12 @@ namespace GrindAndGlory
         public Vector2 LastMoveDirection { get; private set; } = Vector2.right;
         public bool IsDead { get; private set; }
         public bool GodMode { get; set; }
-        public bool AutoAimEnabled { get; set; } = true;
+        public PlayerAimMode AimMode { get; set; } = PlayerAimMode.MouseCursor;
+        public bool AutoAimEnabled
+        {
+            get => AimMode != PlayerAimMode.MoveDirection;
+            set => AimMode = value ? PlayerAimMode.MouseCursor : PlayerAimMode.MoveDirection;
+        }
 
         // Equipped Weapons (Id -> Level 1..5) and Passive Skills (Id -> Level 1..2)
         public readonly Dictionary<string, int> EquippedWeapons = new Dictionary<string, int>();
@@ -63,6 +75,8 @@ namespace GrindAndGlory
         }
         private readonly Dictionary<string, MountedWeaponVisual> _mountedWeapons = new Dictionary<string, MountedWeaponVisual>();
         private Vector2 _currentAimDir = Vector2.right;
+        private GameObject _crosshairObj;
+        private static Sprite _cachedCrosshairSprite;
 
         private float _dashActiveTimer;
         private float _dashCooldownTimer;
@@ -132,8 +146,64 @@ namespace GrindAndGlory
             _animator.Initialize(HeroDef.AssetFolder, 58f, 10f, false);
 
             CreateWorldPlayerHud();
+            CreateMouseCrosshairVisual();
             RebuildMountedWeaponVisuals();
             UpdateAuraVisual();
+        }
+
+        private void CreateMouseCrosshairVisual()
+        {
+            Transform oldCross = transform.Find("MouseCrosshair");
+            if (oldCross != null) Destroy(oldCross.gameObject);
+
+            _crosshairObj = new GameObject("MouseCrosshair");
+            _crosshairObj.transform.SetParent(transform, false);
+            _crosshairObj.transform.localScale = Vector3.one * 0.72f;
+
+            SpriteRenderer sr = _crosshairObj.AddComponent<SpriteRenderer>();
+            sr.sprite = GetOrCreateCrosshairSprite();
+            sr.color = new Color(1f, 0.92f, 0.35f, 0.92f);
+            sr.sortingOrder = 3200;
+        }
+
+        private static Sprite GetOrCreateCrosshairSprite()
+        {
+            if (_cachedCrosshairSprite != null) return _cachedCrosshairSprite;
+            const int s = 64;
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color[] cols = new Color[s * s];
+            Vector2 center = new Vector2(31.5f, 31.5f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float dx = Mathf.Abs(x - center.x);
+                    float dy = Mathf.Abs(y - center.y);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    Color c = Color.clear;
+
+                    // Outer tactical ring + 4 crosshair ticks + center dot
+                    bool onRing = dist >= 18f && dist <= 21.5f;
+                    bool onTick = (dx <= 2.0f && dy >= 9f && dy <= 25f) || (dy <= 2.0f && dx >= 9f && dx <= 25f);
+                    bool onDot = dist <= 3.2f;
+                    bool onOutline = (dist >= 16.5f && dist <= 23.0f) || (dx <= 3.2f && dy >= 8f && dy <= 26f) || (dy <= 3.2f && dx >= 8f && dx <= 26f) || dist <= 4.5f;
+
+                    if (onRing || onTick || onDot)
+                    {
+                        c = Color.white;
+                    }
+                    else if (onOutline)
+                    {
+                        c = new Color(0.05f, 0.06f, 0.1f, 0.85f);
+                    }
+                    cols[y * s + x] = c;
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply();
+            tex.filterMode = FilterMode.Trilinear;
+            _cachedCrosshairSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 64f, 0, SpriteMeshType.FullRect);
+            return _cachedCrosshairSprite;
         }
 
         private void CreateWorldPlayerHud()
@@ -373,11 +443,28 @@ namespace GrindAndGlory
             Vector2 targetDir = GetSmartTargetDirection(9.5f, false);
             if (targetDir.sqrMagnitude > 0.001f)
             {
-                _currentAimDir = Vector2.Lerp(_currentAimDir, targetDir.normalized, dt * 16f).normalized;
+                float turnSpeed = AimMode == PlayerAimMode.MouseCursor ? 24f : 16f;
+                _currentAimDir = Vector2.Lerp(_currentAimDir, targetDir.normalized, dt * turnSpeed).normalized;
+            }
+
+            // Update Mouse Crosshair position and visibility
+            if (_crosshairObj != null)
+            {
+                bool showCrosshair = AimMode == PlayerAimMode.MouseCursor && InputHelper.TryGetMouseWorldPosition(out Vector2 mousePos);
+                if (_crosshairObj.activeSelf != showCrosshair) _crosshairObj.SetActive(showCrosshair);
+                if (showCrosshair && InputHelper.TryGetMouseWorldPosition(out Vector2 mp))
+                {
+                    _crosshairObj.transform.position = new Vector3(mp.x, mp.y, 0f);
+                    _crosshairObj.transform.Rotate(0f, 0f, -65f * dt);
+                }
             }
 
             float aimAngle = Mathf.Atan2(_currentAimDir.y, _currentAimDir.x) * Mathf.Rad2Deg;
             bool aimLeft = Mathf.Abs(aimAngle) > 90f;
+            if (AimMode == PlayerAimMode.MouseCursor && _spriteRenderer != null && Mathf.Abs(_currentAimDir.x) > 0.05f)
+            {
+                _spriteRenderer.flipX = _currentAimDir.x > 0f;
+            }
             int baseSort = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y, 2);
 
             int idx = 0;
@@ -573,11 +660,16 @@ namespace GrindAndGlory
                 }
             }
 
-            // Toggle Auto-Aim mode with [T]
+            // Toggle Aim Mode with [T]: MouseCursor -> AutoTarget -> MoveDirection
             if (InputHelper.IsAutoAimTogglePressedThisFrame())
             {
-                AutoAimEnabled = !AutoAimEnabled;
-                string modeTxt = AutoAimEnabled ? "TỰ ĐỘNG NGẮM QUÁI GẦN NHẤT" : "ĐÁNH THEO HƯỚNG DI CHUYỂN";
+                if (AimMode == PlayerAimMode.MouseCursor) AimMode = PlayerAimMode.AutoTarget;
+                else if (AimMode == PlayerAimMode.AutoTarget) AimMode = PlayerAimMode.MoveDirection;
+                else AimMode = PlayerAimMode.MouseCursor;
+
+                string modeTxt = AimMode == PlayerAimMode.MouseCursor
+                    ? "NGẮM BẮN THEO CON TRỎ CHUỘT"
+                    : (AimMode == PlayerAimMode.AutoTarget ? "TỰ ĐỘNG KHÓA QUÁI GẦN NHẤT" : "BẮN THEO HƯỚNG DI CHUYỂN");
                 FloatingTextPopup.Spawn(transform.position + Vector3.up * 0.5f, modeTxt, new Color(0.6f, 1f, 0.7f), 0.13f);
             }
 
@@ -693,9 +785,18 @@ namespace GrindAndGlory
         private Vector2 GetSmartTargetDirection(float maxRange, bool isMeleeCleave)
         {
             Vector2 moveDir = LastMoveDirection.sqrMagnitude > 0.01f ? LastMoveDirection.normalized : Vector2.right;
-            if (!AutoAimEnabled) return moveDir;
+            if (AimMode == PlayerAimMode.MoveDirection) return moveDir;
 
             Vector2 origin = transform.position;
+            if (AimMode == PlayerAimMode.MouseCursor && InputHelper.TryGetMouseWorldPosition(out Vector2 mouseWorldPos))
+            {
+                Vector2 toMouse = mouseWorldPos - origin;
+                if (toMouse.sqrMagnitude > 0.001f)
+                {
+                    return toMouse.normalized;
+                }
+            }
+
             EnemyController bestTarget = null;
             float bestScore = float.MaxValue;
 
