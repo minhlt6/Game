@@ -97,15 +97,15 @@ Packages/packages-lock.json linguist-generated
 *.stl                   lfs
 *.ztl                   lfs
 
-# Audio
+# Audio (Stored as direct Git binary so git clone and Download ZIP always include real audio without Git LFS)
 *.aif                   lfs
 *.aiff                  lfs
 *.it                    lfs
-*.mod                   lfs
-*.mp3                   lfs
-*.ogg                   lfs
+*.mod                    lfs
+*.mp3                   binary
+*.ogg                   binary
 *.s3m                   lfs
-*.wav                   lfs
+*.wav                   binary
 *.xm                    lfs
 
 # Video
@@ -119,21 +119,21 @@ Packages/packages-lock.json linguist-generated
 *.ogv                   lfs
 *.wmv                   lfs
 
-# Images
-*.bmp                   lfs
+# Images (Stored as direct Git binary so git clone and Download ZIP always include real PNG/JPG sprites without Git LFS)
+*.bmp                   binary
 *.exr                   lfs
-*.gif                   lfs
+*.gif                   binary
 *.hdr                   lfs
 *.iff                   lfs
-*.jpeg                  lfs
-*.jpg                   lfs
+*.jpeg                  binary
+*.jpg                   binary
 *.pict                  lfs
-*.png                   lfs
+*.png                   binary
 *.psd                   lfs
-*.tga                   lfs
+*.tga                   binary
 *.tif                   lfs
 *.tiff                  lfs
-*.webp                  lfs
+*.webp                  binary
 
 # Compressed Archive
 *.7z                    lfs

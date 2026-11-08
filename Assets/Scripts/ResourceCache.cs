@@ -94,9 +94,54 @@ namespace GrindAndGlory
             {
                 list = LoadStateFramesInternal(entityFolder, "run", pixelsPerUnit, pivot);
             }
+            if (list.Count == 0)
+            {
+                list.Add(CreateProceduralEntityFallbackSprite(entityFolder, pixelsPerUnit, pivot));
+            }
 
             _animCache[key] = list;
             return list;
+        }
+
+        private static Sprite CreateProceduralEntityFallbackSprite(string entityFolder, float pixelsPerUnit, Vector2 pivot)
+        {
+            const int w = 64;
+            const int h = 64;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color[] cols = new Color[w * h];
+            bool isHero = entityFolder.StartsWith("normal_") || entityFolder.Contains("nuri") || entityFolder.Contains("laurent") || entityFolder.Contains("eni");
+            Color bodyCol = isHero ? new Color(0.25f, 0.78f, 1.0f, 1f) : new Color(0.95f, 0.32f, 0.28f, 1f);
+            Color headCol = isHero ? new Color(1.0f, 0.88f, 0.68f, 1f) : new Color(1.0f, 0.55f, 0.25f, 1f);
+            Color outline = new Color(0.08f, 0.08f, 0.12f, 1f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (x - 32f) / 16f;
+                    float nyBody = (y - 24f) / 16f;
+                    float nyHead = (y - 44f) / 11f;
+                    float dBody = nx * nx + nyBody * nyBody;
+                    float dHead = nx * nx + nyHead * nyHead;
+
+                    Color c = Color.clear;
+                    if (dHead <= 1.0f)
+                    {
+                        c = dHead > 0.75f ? outline : headCol;
+                    }
+                    else if (dBody <= 1.0f)
+                    {
+                        c = dBody > 0.78f ? outline : bodyCol;
+                    }
+                    cols[y * w + x] = c;
+                }
+            }
+            tex.SetPixels(cols);
+            tex.Apply();
+            tex.filterMode = FilterMode.Trilinear;
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sp.name = $"{entityFolder}_fallback";
+            return sp;
         }
 
         private static List<Sprite> LoadStateFramesInternal(string entityFolder, string stateName, float pixelsPerUnit, Vector2 pivot)
@@ -112,7 +157,7 @@ namespace GrindAndGlory
                 {
                     tex = Resources.Load<Texture2D>(path);
                 }
-                if (tex != null)
+                if (tex != null && tex.width > 4 && tex.height > 4)
                 {
                     tex.filterMode = FilterMode.Trilinear;
                     tex.anisoLevel = 4;
@@ -124,9 +169,9 @@ namespace GrindAndGlory
                 }
 
                 Sprite loadedSprite = Resources.Load<Sprite>(path);
-                if (loadedSprite != null)
+                if (loadedSprite != null && loadedSprite.texture != null && loadedSprite.texture.width > 4)
                 {
-                    if (loadedSprite.texture != null) loadedSprite.texture.filterMode = FilterMode.Point;
+                    loadedSprite.texture.filterMode = FilterMode.Trilinear;
                     list.Add(loadedSprite);
                     continue;
                 }
@@ -144,6 +189,16 @@ namespace GrindAndGlory
             return clip;
         }
 
+        private static bool HasValidImageSignature(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length < 64) return false;
+            // PNG signature: 89 50 4E 47
+            bool isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
+            // JPEG signature: FF D8 FF
+            bool isJpg = bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+            return isPng || isJpg;
+        }
+
         private static Texture2D TryLoadTextureFromDisk(string resourcePath)
         {
             string baseRes = Path.Combine(Application.dataPath, "Resources");
@@ -152,8 +207,10 @@ namespace GrindAndGlory
             if (!File.Exists(filePath)) return null;
 
             byte[] bytes = File.ReadAllBytes(filePath);
+            if (!HasValidImageSignature(bytes)) return null;
+
             Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-            if (ImageConversion.LoadImage(tex, bytes))
+            if (ImageConversion.LoadImage(tex, bytes) && tex.width > 2 && tex.height > 2)
             {
                 tex.filterMode = FilterMode.Trilinear;
                 tex.anisoLevel = 4;
