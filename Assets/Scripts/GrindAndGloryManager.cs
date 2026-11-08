@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace GrindAndGlory
 {
@@ -19,6 +20,13 @@ namespace GrindAndGlory
     {
         public static GrindAndGloryManager Instance { get; private set; }
         public static bool DisableAutoBootstrapForTests = false;
+
+        public const string MainMenuSceneName = "MainMenuScene";
+        public const string GameplaySceneName = "GameplayScene";
+
+        private static bool _hasPendingSceneBattleLaunch = false;
+        private static HeroId _pendingSceneHero = HeroId.Mercy;
+        private static int _pendingSceneStage = 1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootstrap()
@@ -73,7 +81,25 @@ namespace GrindAndGlory
 
         private void Start()
         {
-            OpenMainMenu();
+            if (DisableAutoBootstrapForTests) return;
+
+            string activeSceneName = SceneManager.GetActiveScene().name;
+            if (_hasPendingSceneBattleLaunch || string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                HeroId h = _hasPendingSceneBattleLaunch ? _pendingSceneHero : SelectedHero;
+                int s = _hasPendingSceneBattleLaunch ? _pendingSceneStage : SelectedStageNumber;
+                _hasPendingSceneBattleLaunch = false;
+                StartStageBattleInternal(h, s);
+            }
+            else
+            {
+                OpenMainMenuInternal();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         private void EnsureCoreComponents()
@@ -108,6 +134,24 @@ namespace GrindAndGlory
         }
 
         public void OpenMainMenu()
+        {
+            Time.timeScale = 1f;
+            _hasPendingSceneBattleLaunch = false;
+
+            string activeSceneName = SceneManager.GetActiveScene().name;
+            if (!DisableAutoBootstrapForTests &&
+                string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase) &&
+                Application.CanStreamedLevelBeLoaded(MainMenuSceneName))
+            {
+                CleanupActiveEntities();
+                SceneManager.LoadScene(MainMenuSceneName);
+                return;
+            }
+
+            OpenMainMenuInternal();
+        }
+
+        private void OpenMainMenuInternal()
         {
             Time.timeScale = 1f;
             State = GameFlowState.MainMenu;
@@ -150,6 +194,32 @@ namespace GrindAndGlory
         }
 
         public void StartStageBattle(HeroId heroId, int stageNumber)
+        {
+            Time.timeScale = 1f;
+            SelectedHero = heroId;
+            SelectedStageNumber = Mathf.Clamp(stageNumber, 1, 3);
+
+            PlayerPrefs.SetInt("GG_LastHero", (int)SelectedHero);
+            PlayerPrefs.SetInt("GG_LastStage", SelectedStageNumber);
+            PlayerPrefs.Save();
+
+            string activeSceneName = SceneManager.GetActiveScene().name;
+            if (!DisableAutoBootstrapForTests &&
+                !string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase) &&
+                Application.CanStreamedLevelBeLoaded(GameplaySceneName))
+            {
+                _hasPendingSceneBattleLaunch = true;
+                _pendingSceneHero = SelectedHero;
+                _pendingSceneStage = SelectedStageNumber;
+                CleanupActiveEntities();
+                SceneManager.LoadScene(GameplaySceneName);
+                return;
+            }
+
+            StartStageBattleInternal(SelectedHero, SelectedStageNumber);
+        }
+
+        private void StartStageBattleInternal(HeroId heroId, int stageNumber)
         {
             Time.timeScale = 1f;
             SelectedHero = heroId;

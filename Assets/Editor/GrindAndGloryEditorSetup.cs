@@ -53,7 +53,13 @@ namespace GrindAndGlory.Editor
 
             BuildPlayerOptions opts = new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Scenes/SampleScene.unity", "Assets/Scenes/GrindAndGlory.unity" },
+                scenes = new[]
+                {
+                    "Assets/Scenes/MainMenuScene.unity",
+                    "Assets/Scenes/GameplayScene.unity",
+                    "Assets/Scenes/SampleScene.unity",
+                    "Assets/Scenes/GrindAndGlory.unity"
+                },
                 locationPathName = exePath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
@@ -68,6 +74,20 @@ namespace GrindAndGlory.Editor
             {
                 Debug.LogError($"[Grind and Glory] Đóng gói thất bại: {report.summary.result}");
             }
+        }
+
+        [MenuItem("Grind and Glory/5. Mở MainMenuScene (Menu, Chọn Tướng & Cửa Hàng)")]
+        public static void OpenMainMenuSceneEditor()
+        {
+            if (!File.Exists("Assets/Scenes/MainMenuScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/MainMenuScene.unity");
+        }
+
+        [MenuItem("Grind and Glory/6. Mở GameplayScene (Đấu Trường Chiến Đấu)")]
+        public static void OpenGameplaySceneEditor()
+        {
+            if (!File.Exists("Assets/Scenes/GameplayScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/GameplayScene.unity");
         }
 
         public static void ConfigureAndVerifyAll()
@@ -102,6 +122,8 @@ namespace GrindAndGlory.Editor
 
             string[] scenePaths = new[]
             {
+                "Assets/Scenes/MainMenuScene.unity",
+                "Assets/Scenes/GameplayScene.unity",
                 "Assets/Scenes/SampleScene.unity",
                 "Assets/Scenes/GrindAndGlory.unity"
             };
@@ -133,6 +155,8 @@ namespace GrindAndGlory.Editor
 
             EditorBuildSettings.scenes = new[]
             {
+                new EditorBuildSettingsScene("Assets/Scenes/MainMenuScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/GameplayScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Scenes/GrindAndGlory.unity", true)
             };

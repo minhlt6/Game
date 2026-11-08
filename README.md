@@ -89,8 +89,9 @@ Mỗi màn chơi có bản đồ riêng, hệ thống chướng ngại vật t�
 | Phím / Thao tác | Chức năng trong Game |
 | :--- | :--- |
 | **`W`, `A`, `S`, `D`** hoặc **Phím Mũi Tên** | Di chuyển nhân vật 8 hướng. |
+| **Di chuyển Chuột (`Mouse Cursor`)** | **Ngắm bắn 360°**: Xoay súng trên tay & súng phụ quanh vai bắn thẳng về vị trí Tâm ngắm chuột (Crosshair). |
 | **`Space`** hoặc **`Left Shift`** | **Lướt né (Dash)**: Tăng tốc tức thời, miễn nhiễm sát thương trong lúc lướt và xóa hiệu ứng Bỏng/Chảy máu. |
-| **`T`** | Chuyển đổi chế độ ngắm: **Tự động ngắm quái gần nhất (Auto-Aim)** ↔ **Đánh theo hướng di chuyển**. |
+| **`T`** | Chuyển đổi 3 chế độ ngắm: **Ngắm theo Chuột (Mouse Aim)** $\rightarrow$ **Tự động khóa quái (Auto-Aim)** $\rightarrow$ **Bắn theo hướng đi**. |
 | **Con lăn chuột (`Scroll Up / Down`)** | Thu phóng góc nhìn Camera toàn cảnh xa / gần (`5.5` ↔ `11.5`, mặc định `8.2`). |
 | **`1`, `2`, `3`** hoặc **Click Chuột Trái** | Chọn nhanh Thẻ bài nâng cấp khi nhân vật Lên cấp (Level Up). |
 | **`R`** hoặc **`Esc`** | Mở bảng **Tạm dừng & Cài đặt (Pause / Settings / Công cụ Test nhanh)**. |
@@ -121,7 +122,9 @@ Game/
 │   │   ├── Maps/                          # Gạch nền bản đồ và chướng ngại vật tự nhiên của 3 Màn chơi
 │   │   └── Audio/                         # 5 bản nhạc nền (BGM) và 16 hiệu ứng âm thanh chiến đấu (SFX)
 │   └── Scenes/
-│       ├── SampleScene.unity              # Scene chính tích hợp sẵn hệ thống Grind and Glory
+│       ├── MainMenuScene.unity            # Scene Menu chính, Chọn Anh hùng / Màn chơi & Cửa hàng Thương gia
+│       ├── GameplayScene.unity            # Scene Đấu trường Chiến đấu, HUD, Quái vật, Boss & Thẻ nâng cấp
+│       ├── SampleScene.unity              # Scene tương thích mặc định
 │       └── GrindAndGlory.unity            # Scene dự phòng chuẩn hóa
 ├── ProjectSettings/                       # Cấu hình dự án Unity 6 (URP 2D)
 └── Packages/                              # Cấu hình gói thư viện Unity
