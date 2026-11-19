@@ -10,6 +10,7 @@ namespace GrindAndGlory
         public GameObject VisualObject;
     }
 
+    [ExecuteAlways]
     public class MapEnvironmentBuilder : MonoBehaviour
     {
         public static MapEnvironmentBuilder Instance { get; private set; }
@@ -20,6 +21,11 @@ namespace GrindAndGlory
         private GameObject _mapRoot;
 
         private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void OnEnable()
         {
             Instance = this;
         }
@@ -36,9 +42,21 @@ namespace GrindAndGlory
 
         public void BuildStageMap(int stageNumber)
         {
+            Instance = this;
             if (_mapRoot != null)
             {
-                Destroy(_mapRoot);
+                if (Application.isPlaying) Destroy(_mapRoot);
+                else DestroyImmediate(_mapRoot);
+                _mapRoot = null;
+            }
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                if (child != null && child.name.StartsWith("Stage_"))
+                {
+                    if (Application.isPlaying) Destroy(child.gameObject);
+                    else DestroyImmediate(child.gameObject);
+                }
             }
             Obstacles.Clear();
 

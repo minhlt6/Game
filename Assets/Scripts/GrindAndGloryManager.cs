@@ -16,6 +16,7 @@ namespace GrindAndGlory
         Defeat = 7
     }
 
+    [ExecuteAlways]
     public class GrindAndGloryManager : MonoBehaviour
     {
         public static GrindAndGloryManager Instance { get; private set; }
@@ -65,22 +66,151 @@ namespace GrindAndGlory
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (Application.isPlaying)
             {
-                Destroy(gameObject);
-                return;
+                if (Instance != null && Instance != this)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
             }
             Instance = this;
 
             TotalSavedGold = PlayerPrefs.GetInt("GG_TotalGold", 300);
             SelectedHero = (HeroId)PlayerPrefs.GetInt("GG_LastHero", 0);
             SelectedStageNumber = Mathf.Clamp(PlayerPrefs.GetInt("GG_LastStage", 1), 1, 3);
+            CurrentStage = GameDatabase.GetStage(SelectedStageNumber);
+
+            if (Application.isPlaying)
+            {
+                CleanupEditorPreviewObjects();
+                EnsureCoreComponents();
+            }
+        }
+
+        private void OnEnable()
+        {
+            Instance = this;
+            if (!Application.isPlaying && !DisableAutoBootstrapForTests)
+            {
+                string activeSceneName = SceneManager.GetActiveScene().name;
+                GameFlowState defaultState = string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase)
+                    ? GameFlowState.Playing
+                    : GameFlowState.MainMenu;
+                BuildEditorSceneVisuals(defaultState, SelectedStageNumber);
+            }
+        }
+
+        public void BuildEditorSceneVisuals(GameFlowState previewState, int stageNum = 1)
+        {
+            SelectedStageNumber = Mathf.Clamp(stageNum, 1, 3);
+            CurrentStage = GameDatabase.GetStage(SelectedStageNumber);
+            State = previewState;
 
             EnsureCoreComponents();
+            if (MapEnvironmentBuilder.Instance != null)
+            {
+                MapEnvironmentBuilder.Instance.BuildStageMap(SelectedStageNumber);
+            }
+            BuildEditorArenaEntitiesPreview();
+            if (_ui != null)
+            {
+                _ui.RefreshStateUI();
+            }
+        }
+
+        private void CleanupEditorPreviewObjects()
+        {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                if (child != null && child.name == "EditorPreview_GameplayArena")
+                {
+                    if (Application.isPlaying) Destroy(child.gameObject);
+                    else DestroyImmediate(child.gameObject);
+                }
+            }
+        }
+
+        private void BuildEditorArenaEntitiesPreview()
+        {
+            CleanupEditorPreviewObjects();
+
+            GameObject root = new GameObject("EditorPreview_GameplayArena");
+            root.transform.SetParent(transform, false);
+
+            // 1. Hero Preview at center (0, 0) with Held Weapon, Sub-Guns & Aura Ring
+            HeroDefinition heroDef = GameDatabase.GetHero(SelectedHero);
+            GameObject heroObj = new GameObject($"Preview_Player_{heroDef.CodeName}");
+            heroObj.transform.SetParent(root.transform, false);
+            heroObj.transform.position = Vector3.zero;
+            SpriteRenderer heroSr = heroObj.AddComponent<SpriteRenderer>();
+            var heroFrames = ResourceCache.GetAnimationFrames(heroDef.AssetFolder, "idle", 58f, false);
+            if (heroFrames.Count > 0) heroSr.sprite = heroFrames[0];
+            heroSr.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(0f, 2);
+
+            GameObject auraObj = new GameObject("Preview_AwakenAura");
+            auraObj.transform.SetParent(heroObj.transform, false);
+            auraObj.transform.localScale = Vector3.one * 2.2f;
+            SpriteRenderer auraSr = auraObj.AddComponent<SpriteRenderer>();
+            auraSr.sprite = ResourceCache.GetSprite("Sprites/fx_aura_ring", 64f);
+            auraSr.color = new Color(1f, 0.88f, 0.25f, 0.78f);
+            auraSr.sortingOrder = -500;
+
+            GameObject gunObj = new GameObject("Preview_HeldWeapon");
+            gunObj.transform.SetParent(heroObj.transform, false);
+            gunObj.transform.localPosition = new Vector3(0.32f, 0.25f, 0f);
+            SpriteRenderer gunSr = gunObj.AddComponent<SpriteRenderer>();
+            gunSr.sprite = ResourceCache.GetSprite("Sprites/weapon_02_1", 56f);
+            gunSr.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(0f, 8);
+
+            // 2. Preview Regular Monsters & Bosses around the Hero
+            StageDefinition stg = GameDatabase.GetStage(SelectedStageNumber);
+            Vector2[] mobPositions = new Vector2[]
+            {
+                new Vector2(-4.2f, 2.4f),
+                new Vector2(4.5f, 2.1f),
+                new Vector2(-3.8f, -2.6f),
+                new Vector2(4.0f, -2.5f),
+                new Vector2(0f, 4.2f),
+                new Vector2(-6.5f, 0.2f)
+            };
+
+            for (int i = 0; i < mobPositions.Length; i++)
+            {
+                string mId = stg.RegularMonsterIds[i % stg.RegularMonsterIds.Length];
+                if (!GameDatabase.Monsters.TryGetValue(mId, out MonsterDefinition mDef)) continue;
+                CreatePreviewMonsterObject(root.transform, $"Preview_Monster_{mDef.DisplayName}_{i + 1}", mDef, mobPositions[i]);
+            }
+
+            if (GameDatabase.Monsters.TryGetValue(stg.MiniBossId, out MonsterDefinition miniDef))
+            {
+                CreatePreviewMonsterObject(root.transform, $"Preview_MiniBoss_{miniDef.DisplayName}", miniDef, new Vector2(-5.8f, 3.8f));
+            }
+            if (GameDatabase.Monsters.TryGetValue(stg.FinalBossId, out MonsterDefinition finalDef))
+            {
+                CreatePreviewMonsterObject(root.transform, $"Preview_FinalBoss_{finalDef.DisplayName}", finalDef, new Vector2(5.8f, 3.6f));
+            }
+        }
+
+        private static void CreatePreviewMonsterObject(Transform parent, string name, MonsterDefinition def, Vector2 pos)
+        {
+            GameObject mObj = new GameObject(name);
+            mObj.transform.SetParent(parent, false);
+            mObj.transform.position = new Vector3(pos.x, pos.y, 0f);
+            float scale = def.Category == MonsterCategory.Regular ? 1.0f : (def.Category == MonsterCategory.MiniBoss ? 1.25f : 1.45f);
+            mObj.transform.localScale = Vector3.one * scale;
+            SpriteRenderer sr = mObj.AddComponent<SpriteRenderer>();
+            float ppu = def.Category == MonsterCategory.Regular ? 58f : 44f;
+            var frames = ResourceCache.GetAnimationFrames(def.PrimaryAnimFolder, "idle", ppu, false);
+            if (frames.Count > 0) sr.sprite = frames[0];
+            sr.flipX = pos.x < 0f;
+            sr.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(pos.y, 1);
         }
 
         private void Start()
         {
+            if (!Application.isPlaying) return;
             if (DisableAutoBootstrapForTests) return;
 
             string activeSceneName = SceneManager.GetActiveScene().name;
@@ -307,6 +437,7 @@ namespace GrindAndGlory
 
         private void Update()
         {
+            if (!Application.isPlaying) return;
             // Check F1 Quick Demo Unlock & +5000 Gold Shortcut
             if (InputHelper.IsQuickUnlockPressedThisFrame())
             {

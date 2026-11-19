@@ -8,6 +8,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace GrindAndGlory
 {
+    [ExecuteAlways]
     public class GrindAndGloryUI : MonoBehaviour
     {
         private GrindAndGloryManager _manager;
@@ -116,6 +117,16 @@ namespace GrindAndGlory
 
         private void CreateMasterCanvas()
         {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                if (child != null && child.name.StartsWith("Canvas_GrindAndGloryUI"))
+                {
+                    if (Application.isPlaying) Destroy(child.gameObject);
+                    else DestroyImmediate(child.gameObject);
+                }
+            }
+
             GameObject canvasObj = new GameObject("Canvas_GrindAndGloryUI");
             canvasObj.transform.SetParent(transform, false);
             _canvas = canvasObj.AddComponent<Canvas>();
@@ -808,6 +819,7 @@ namespace GrindAndGlory
 
         private void Update()
         {
+            if (!Application.isPlaying) return;
             if (_bannerTimer > 0f)
             {
                 _bannerTimer -= Time.unscaledDeltaTime;
