@@ -16,34 +16,14 @@ namespace GrindAndGlory.Editor
     {
         static GrindAndGloryEditorSetup()
         {
-            EditorApplication.delayCall += EnsureActiveSceneHasVisualPreview;
-            EditorSceneManager.sceneOpened += (scene, mode) => EnsureActiveSceneHasVisualPreview();
+            // Giữ nguyên bố cục Kéo thả trên Scene của người dùng, không tự động ghi đè khi mở Scene!
         }
 
-        private static void EnsureActiveSceneHasVisualPreview()
-        {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-            GrindAndGloryManager mgr = UnityEngine.Object.FindAnyObjectByType<GrindAndGloryManager>();
-            if (mgr == null) return;
-
-            bool hasCanvas = mgr.transform.Find("Canvas_GrindAndGloryUI") != null;
-            bool hasArena = mgr.transform.Find("EditorPreview_GameplayArena") != null;
-            if (!hasCanvas || !hasArena)
-            {
-                string activeSceneName = SceneManager.GetActiveScene().name;
-                GameFlowState defaultState = string.Equals(activeSceneName, GrindAndGloryManager.GameplaySceneName, StringComparison.OrdinalIgnoreCase)
-                    ? GameFlowState.Playing
-                    : GameFlowState.MainMenu;
-                mgr.BuildEditorSceneVisuals(defaultState, mgr.SelectedStageNumber);
-                SceneView.RepaintAll();
-            }
-        }
-
-        [MenuItem("Grind and Glory/1. Khởi tạo & Cập nhật Scene (Setup Game Scene)")]
+        [MenuItem("Grind and Glory/1. Khởi tạo & Cập nhật Scene Kéo Thả (Setup Drag-and-Drop Scenes)")]
         public static void SetupScenesMenu()
         {
-            SetupGameScenes();
-            Debug.Log("[Grind and Glory] Đã khởi tạo và lưu Scene thành công! Hãy bấm nút Play (▶) để chơi thử.");
+            string log = GrindAndGloryDragDropBuilder.BuildAllDragAndDropAssetsAndScenes();
+            Debug.Log(log);
         }
 
         [MenuItem("Grind and Glory/2. Chạy Kiểm thử Tự động 20 Test Cases (Run Automated Tests)")]
@@ -173,55 +153,7 @@ namespace GrindAndGlory.Editor
 
         public static void SetupGameScenes()
         {
-            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Scenes"));
-
-            string[] scenePaths = new[]
-            {
-                "Assets/Scenes/MainMenuScene.unity",
-                "Assets/Scenes/GameplayScene.unity",
-                "Assets/Scenes/SampleScene.unity",
-                "Assets/Scenes/GrindAndGlory.unity"
-            };
-
-            foreach (string scenePath in scenePaths)
-            {
-                Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-                // 1. Main Camera (2D Top-Down)
-                GameObject camObj = new GameObject("Main Camera");
-                camObj.tag = "MainCamera";
-                Camera cam = camObj.AddComponent<Camera>();
-                cam.orthographic = true;
-                cam.orthographicSize = 8.2f;
-                cam.backgroundColor = new Color(0.07f, 0.08f, 0.11f, 1f);
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                camObj.transform.position = new Vector3(0f, 0f, -10f);
-                camObj.AddComponent<AudioListener>();
-
-                // 2. GrindAndGlory Master System Object
-                GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
-                sysObj.AddComponent<AudioManager>();
-                sysObj.AddComponent<MapEnvironmentBuilder>();
-                sysObj.AddComponent<GrindAndGloryUI>();
-                GrindAndGloryManager mgr = sysObj.AddComponent<GrindAndGloryManager>();
-
-                GameFlowState defaultState = scenePath.IndexOf("GameplayScene", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? GameFlowState.Playing
-                    : GameFlowState.MainMenu;
-                mgr.BuildEditorSceneVisuals(defaultState, 1);
-
-                EditorSceneManager.SaveScene(scene, scenePath);
-            }
-
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene("Assets/Scenes/MainMenuScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/GameplayScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/GrindAndGlory.unity", true)
-            };
-
-            AssetDatabase.SaveAssets();
+            GrindAndGloryDragDropBuilder.BuildAllDragAndDropAssetsAndScenes();
         }
 
         public static string RunComprehensiveTestSuite()
@@ -514,6 +446,9 @@ namespace GrindAndGlory.Editor
 
             UnityEngine.Object.DestroyImmediate(testPlayerObj);
             UnityEngine.Object.DestroyImmediate(testSys);
+            GrindAndGloryManager.DisableAutoBootstrapForTests = false;
+            EnemyController.ActiveEnemies.RemoveAll(e => e == null);
+            DropItemController.ActiveDrops.RemoveAll(d => d == null);
 
             sb.AppendLine("---------------------------------------------------------------------");
             sb.AppendLine($"TỔNG KẾT KIỂM THỬ & ĐÁNH GIÁ NÂNG CẤP: {passed} PASSED / {failed} FAILED (Tỷ lệ đạt: {(passed * 100f / Mathf.Max(1, passed + failed)):0.0}%)");

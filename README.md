@@ -99,31 +99,55 @@ Mỗi màn chơi có bản đồ riêng, hệ thống chướng ngại vật t�
 
 ---
 
-## 📂 7. Cấu trúc Thư mục Dự án
+## 📂 7. Cấu trúc Thư mục Dự án (Kiến trúc Kéo Thả — Drag & Drop)
 
 ```text
 Game/
 ├── Assets/
+│   ├── Data/                              # 30 ScriptableObjects chỉnh sửa trực tiếp trên Inspector
+│   │   ├── Heroes/                        # Hero_Mercy.asset, Hero_Inirius.asset, Hero_Eni.asset
+│   │   ├── Weapons/                       # 9 WeaponDataAsset (.asset)
+│   │   ├── Skills/                        # 5 PassiveSkillDataAsset (.asset)
+│   │   ├── Monsters/                      # 13 MonsterDataAsset (7 Quái thường, 3 Mini Boss, 3 Final Boss)
+│   │   └── Stages/                        # 3 StageDataAsset (cấu hình màn chơi, nhịp sinh quái, phần thưởng)
+│   ├── Prefabs/                           # Hệ thống 52 Prefabs kéo thả trực tiếp vào Scene View
+│   │   ├── Heroes/                        # Hero_Mercy.prefab, Hero_Inirius.prefab, Hero_Eni.prefab
+│   │   ├── Monsters/                      # 7 Mob_*.prefab & 6 Boss_*.prefab
+│   │   ├── Drops/                         # Drop_EnergyCapsule, Drop_RedBall, Drop_ItemEgg, Drop_ItemBox
+│   │   ├── Obstacles/                     # 28 Prop_*.prefab (gắn sẵn SceneObstacle + CircleCollider2D + Y-Sort)
+│   │   ├── Maps/                          # Map_Stage1_Forest, Map_Stage2_Castle, Map_Stage3_HellGate (Grid + Tilemap)
+│   │   └── UI/                            # Canvas_GrindAndGloryUI.prefab (8 Panel uGUI mở chỉnh sửa trực tiếp)
+│   ├── Tilemaps/                          # 6 Tile Assets nền đất & đường mòn của 3 Màn chơi
+│   ├── Palettes/                          # GrindAndGlory_TerrainPalette.prefab (vẽ bản đồ bằng Window > 2D > Tile Palette)
 │   ├── Editor/
-│   │   └── GrindAndGloryEditorSetup.cs    # Công cụ khởi tạo Scene, chạy 20 Test Cases tự động & Build .EXE
+│   │   ├── GrindAndGloryDragDropBuilder.cs # Bộ khởi tạo Data SO, Prefabs, Tile Palette, Tilemaps & Scenes kéo thả
+│   │   ├── GrindAndGloryEditorSetup.cs    # Menu tiện ích Editor, chạy 20 Test Cases tự động & Build .EXE
+│   │   └── GrindAndGloryCustomEditors.cs  # Nút bấm nhanh trên Inspector cho Manager & MapBuilder
 │   ├── Scripts/
-│   │   ├── GameDatabase.cs                # Cơ sở dữ liệu 3 Anh hùng, 9 Vũ khí, 5 Kỹ năng, 13 Quái/Boss, 3 Màn chơi & Công thức
-│   │   ├── ResourceCache.cs               # Bộ nạp & đệm tài nguyên Smooth HD (Trilinear + Mipmap) & SpriteAnimator
-│   │   ├── AudioAndInput.cs               # Quản lý Nhạc nền (BGM), Hiệu ứng âm thanh (SFX) & Input đa nền tảng
-│   │   ├── MapEnvironmentBuilder.cs       # Sinh bản đồ gạch nền, tường biên, vật cản tự nhiên & Y-Sorting an toàn
+│   │   ├── Data/                          # Định nghĩa các lớp ScriptableObject & MasterGameDatabase
+│   │   ├── GameDatabase.cs                # Cơ sở dữ liệu đồng bộ từ MasterGameDatabase.asset & Công thức toán học
+│   │   ├── ResourceCache.cs               # Bộ nạp tài nguyên Smooth HD & liên kết Sprite Asset gốc trên Editor
+│   │   ├── SpriteAnimator.cs              # Component hoạt ảnh khung hình gắn trên Prefab Nhân vật / Quái / Boss
+│   │   ├── AudioManager.cs                # Component quản lý Nhạc nền (BGM) & Hiệu ứng âm thanh (SFX)
+│   │   ├── AudioAndInput.cs               # Input đa nền tảng (New Input System + Legacy fallback)
+│   │   ├── SceneObstacle.cs               # Component vật cản tự động Y-Sorting, đồng bộ Collider & hiển thị Gizmo
+│   │   ├── MapEnvironmentBuilder.cs       # Quản lý Prefab Bản đồ Tilemap 3 màn & giữ nguyên bố cục kéo thả trên Scene
 │   │   ├── WeaponAndProjectiles.cs        # Đạn đạo, tia laser, cầu lửa, lốc xoáy, sấm sét & hiệu ứng nổ va chạm
-│   │   ├── CombatAndEntities.cs           # AI Quái vật/Boss (Cuồng nộ, Bão đạn, Xung kích), Vật phẩm rơi & Chữ nổi 96pt
+│   │   ├── EnemyController.cs             # Component AI Quái vật/Boss (hỗ trợ cả Spawner lẫn kéo thả tay vào Scene)
+│   │   ├── DropItemController.cs          # Component Vật phẩm rơi (hút nam châm, nhặt EXP/Máu/Rương)
+│   │   ├── CombatAndEntities.cs           # Chữ nổi sát thương 96pt & cấu trúc trạng thái chiến đấu
 │   │   ├── PlayerController.cs            # Điều khiển nhân vật, Cầm súng xoay ngắm + Súng phụ bay quanh vai & Lên cấp
 │   │   ├── GrindAndGloryManager.cs        # Quản lý vòng đời trận đấu, Camera toàn cảnh, nhịp sinh quái & gọi Boss
-│   │   └── GrindAndGloryUI.cs             # Giao diện người dùng (Supersampling 2x sắc nét): Menu, Shop, HUD, Thẻ bài
+│   │   └── GrindAndGloryUI.cs             # Giao diện uGUI liên kết [SerializeField] trực tiếp tới các Panel/Button/Text
 │   ├── Resources/
+│   │   ├── Database/                      # MasterGameDatabase.asset
 │   │   ├── Animations/                    # Chuỗi frame hoạt ảnh Smooth HD của 3 Anh hùng, Quái vật, Boss, NPC
 │   │   ├── Sprites/                       # Icon Vũ khí, Kỹ năng, Hiệu ứng đạn/chiêu thức (VFX), Banner & Background
 │   │   ├── Maps/                          # Gạch nền bản đồ và chướng ngại vật tự nhiên của 3 Màn chơi
 │   │   └── Audio/                         # 5 bản nhạc nền (BGM) và 16 hiệu ứng âm thanh chiến đấu (SFX)
 │   └── Scenes/
 │       ├── MainMenuScene.unity            # Scene Menu chính, Chọn Anh hùng / Màn chơi & Cửa hàng Thương gia
-│       ├── GameplayScene.unity            # Scene Đấu trường Chiến đấu, HUD, Quái vật, Boss & Thẻ nâng cấp
+│       ├── GameplayScene.unity            # Scene Đấu trường Chiến đấu (có sẵn Grid Tilemap, Vật cản, Hero & Canvas UI)
 │       ├── SampleScene.unity              # Scene tương thích mặc định
 │       └── GrindAndGlory.unity            # Scene dự phòng chuẩn hóa
 ├── ProjectSettings/                       # Cấu hình dự án Unity 6 (URP 2D)
@@ -132,16 +156,18 @@ Game/
 
 ---
 
-## 🚀 8. Hướng dẫn Mở và Chạy Game trong Unity Editor
+## 🚀 8. Hướng dẫn Mở, Kéo Thả Thiết Kế & Chạy Game trong Unity Editor
 
 1. **Mở Dự án**:
    - Mở **Unity Hub** $\rightarrow$ bấm **Add** $\rightarrow$ chọn thư mục gốc của dự án `Game` $\rightarrow$ mở bằng phiên bản **Unity `6000.6.2f1`** (hoặc Unity 6 LTS tương đương).
-2. **Khởi tạo Scene chuẩn (nếu mở lần đầu)**:
-   - Trên thanh menu trên cùng của Unity Editor, chọn **`Grind and Glory` $\rightarrow$ `1. Khởi tạo & Cập nhật Scene (Setup Game Scene)`**.
+2. **Thiết kế Kéo Thả Trực quan (Drag & Drop Workflow)**:
+   - **Vẽ Bản đồ bằng Cọ Tilemap**: Mở `Assets/Scenes/GameplayScene.unity`, vào menu **`Window` $\rightarrow$ `2D` $\rightarrow$ `Tile Palette`**, chọn bảng màu `GrindAndGlory_TerrainPalette` để tô/xóa gạch nền (`Tilemap_Ground`) hoặc đường mòn (`Tilemap_Path`).
+   - **Kéo thả Cây cối / Đá tảng / Chướng ngại vật**: Mở thư mục `Assets/Prefabs/Obstacles/`, kéo bất kỳ `Prop_*.prefab` nào thả vào `ObstaclesContainer` trên Scene View (hoặc dùng `Ctrl+D` nhân bản, phím `W` di chuyển, `Delete` xóa). Vật cản tự động tính thứ tự che khuất trước/sau nhân vật (`Y-Sorting`) và vòng va chạm xanh lá!
+   - **Kéo thả Quái vật / Boss / Vật phẩm để Test**: Mở `Assets/Prefabs/Monsters/` hoặc `Assets/Prefabs/Drops/`, kéo thả thẳng `Mob_*.prefab` / `Boss_*.prefab` vào `GameplayScene` rồi bấm **Play (▶)** — game giữ nguyên vị trí quái bạn vừa đặt!
+   - **Chỉnh sửa Giao diện UI**: Mở `Canvas_GrindAndGloryUI` trong cửa sổ **Hierarchy**, bật/tắt từng `Panel_*` (hoặc chọn `GrindAndGlory_GameSystem` bấm các nút xem trước trên **Inspector**) để kéo thả vị trí Nút bấm, Thanh máu, Cỡ chữ, Màu sắc.
+   - **Chỉnh sửa Chỉ số Cân bằng Game**: Click vào các file `.asset` trong `Assets/Data/Heroes`, `Weapons`, `Monsters`, `Stages` để đổi trực tiếp Máu, Sát thương, Tốc chạy, Hồi chiêu ngay trên **Inspector** mà không cần sửa code.
 3. **Thiết lập khung hình Game sắc nét nhất**:
    - Trong tab **Game**, chọn tỷ lệ khung hình **`Full HD (1920x1080)`** (hoặc `Free Aspect`) và để thanh trượt **`Scale = 1x`**.
-4. **Chạy Game**:
-   - Bấm nút **Play (▶)** ở chính giữa phía trên màn hình để trải nghiệm!
-5. **Chạy Kiểm thử Tự động (20 Test Cases) hoặc Xuất file `.EXE`**:
+4. **Chạy Kiểm thử Tự động (20 Test Cases) hoặc Xuất file `.EXE`**:
    - Vào menu **`Grind and Glory` $\rightarrow$ `2. Chạy Kiểm thử Tự động 20 Test Cases`** để xuất báo cáo kiểm thử ra file `TestResults_Summary.txt`.
    - Vào menu **`Grind and Glory` $\rightarrow$ `4. Đóng gói File Chạy .EXE (Build Windows Standalone)`** để đóng gói bộ cài đặt độc lập tại thư mục `Build_Windows/GrindAndGlory.exe`.

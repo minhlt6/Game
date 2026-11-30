@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b458fc873ea55c4781f9ed3695331e1, type: 3}
+  m_Name: Weapon_weapon_06_1
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.WeaponDataAsset
+  IconSpriteAsset: {fileID: 21300000, guid: 3aa1cb3156e0ec24ca92834798f32b6e, type: 3}
+  Data:
+    Id: weapon_06_1
+    DisplayName: "S\xE1ch Ph\xE9p C\u1ED5 \u0110\u1EA1i"
+    Category: 1
+    IconSprite: Sprites/weapon_06_1
+    EffectAnimFolder: freezing
+    Description: "(\u0110a m\u1EE5c ti\xEAu - Ph\xE9p) B\u1EAFn tia ma thu\u1EADt theo h\u01B0\u1EDBng di chuy\u1EC3n v\xE0 l\xE0m ch\u1EADm (freezing) k\u1EBB \u0111\u1ECBch."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +15% s\xE1t th\u01B0\u01A1ng, +10% l\xE0m ch\u1EADm"
+    BaseDamage: 55
+    BaseCooldown: 1
+    DamageBonusPerLevel: 0.15
+    RangeOrRadiusBonusPerLevel: 0
+    ExtraProjectilesPerLevel: 0
+    CooldownReductionPerLevel: 0
+    SlowPercentBase: 0.25
+    SlowPercentPerLevel: 0.1
+    IsContinuousAura: 0

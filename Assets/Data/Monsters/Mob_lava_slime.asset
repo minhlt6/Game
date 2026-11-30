@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Mob_lava_slime
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: b80cb3c84e7d4874799e95b649929c96, type: 3}
+  MonsterPrefab: {fileID: 3940131678882584742, guid: ead6718d1ee4f254fb08eeef1370671d, type: 3}
+  Data:
+    Id: lava_slime
+    DisplayName: Lava Slime & Demon Skull
+    PrimaryAnimFolder: lava_slime
+    SecondaryAnimFolder: demon_skull
+    PortraitSprite: Sprites/mob_lava_slime
+    Category: 1
+    StagesAppearing: 03000000i
+    MaxHP: 450
+    Strength: 32
+    Endurance: 22
+    Speed: 4.2
+    ExpReward: 32
+    GoldReward: 160
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Phun dung nham & Tia l\u1EEDa (flame)"
+    HasRangedAttack: 1
+    HasChargeAttack: 0
+    HasAoEAttack: 0
+    AppliesBurn: 1
+    AppliesBleed: 0
+    SummonsMinions: 0
+    SpawnKillThreshold: 0

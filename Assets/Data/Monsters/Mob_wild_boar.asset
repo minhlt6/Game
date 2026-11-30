@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Mob_wild_boar
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: f682d27b9d3023041a10f02a7d64ea19, type: 3}
+  MonsterPrefab: {fileID: 7746858171110247101, guid: 8dcff763fb630d94fae0b90e8c6b9fe5, type: 3}
+  Data:
+    Id: wild_boar
+    DisplayName: Wild Boar (wild_boar / angry_wild_boar)
+    PrimaryAnimFolder: wild_boar
+    SecondaryAnimFolder: angry_wild_boar
+    PortraitSprite: Sprites/mob_wild_boar
+    Category: 1
+    StagesAppearing: 01000000i
+    MaxHP: 240
+    Strength: 14
+    Endurance: 7
+    Speed: 4.2
+    ExpReward: 6
+    GoldReward: 20
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, H\xFAc th\u1EB3ng t\u1ED1c \u0111\u1ED9 cao"
+    HasRangedAttack: 0
+    HasChargeAttack: 1
+    HasAoEAttack: 0
+    AppliesBurn: 0
+    AppliesBleed: 0
+    SummonsMinions: 0
+    SpawnKillThreshold: 0

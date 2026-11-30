@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3610c5cd6188e34d83876276424ee9f, type: 3}
+  m_Name: Hero_Mercy
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.HeroDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: 577c8acb9c7230c4e9373435397e6537, type: 3}
+  HeroPrefab: {fileID: 1484954456732346345, guid: 9d3bbe0069217764e8f7fd5b431b57d5, type: 3}
+  Data:
+    Id: 0
+    CodeName: Mercy
+    AssetFolder: normal_nuri
+    PortraitSprite: Sprites/hero_mercy
+    DisplayName: Mercy (normal_nuri)
+    RoleTitle: "Chi\u1EBFn binh c\u1EADn chi\u1EBFn"
+    LoreDescription: "N\u1EEF chi\u1EBFn binh d\u0169ng c\u1EA3m x\u1EE9 Astral, lu\xF4n xung phong ti\u1EBFn l\xEAn ph\xEDa tr\u01B0\u1EDBc v\u1EDBi thanh Ki\u1EBFm \xC1nh S\xE1ng \u0111\u1EC3 b\u1EA3o v\u1EC7 \u0111\u1ED3ng \u0111\u1ED9i."
+    StartingWeaponId: weapon_00
+    BaseHP: 150
+    HPPerLevel: 12
+    BaseAttack: 18
+    AttackPerLevel: 3
+    AttackStatLabel: Strength
+    BaseEndurance: 12
+    EndurancePerLevel: 2
+    BaseSpeed: 4.2
+    SpeedPerLevel: 0.05
+    ProgressionSummary: "Lv1: Ki\u1EBFm \xC1nh S\xE1ng Lv1 | Lv3: R\xECu Chi\u1EBFn Xoay / C\u01B0\u1EDDng L\u1EF1c 1 | Lv5: Ki\u1EBFm \xC1nh S\xE1ng Lv2 / Gi\xE1p C\u1EE9ng 1 | Lv10: H\xE0o Quang Th\u1EE9c T\u1EC9nh / \u0110\u1EA1i \u0110ao Ph\xE1n Quy\u1EBFt | Lv15: H\u1ED3i Ph\u1EE5c 1 / Ki\u1EBFm Lv4"

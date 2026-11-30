@@ -55,13 +55,26 @@ namespace GrindAndGlory
 
         private readonly Dictionary<string, float> _weaponCooldownTimers = new Dictionary<string, float>();
 
-        private SpriteRenderer _spriteRenderer;
-        private SpriteAnimator _animator;
-        private GameObject _auraVisualObj;
-        private Transform _auraInnerObj;
+        [Header("Cấu hình Kéo thả Nhân vật (Inspector / Prefab)")]
+        [SerializeField] private HeroId _presetHeroId = HeroId.Mercy;
+        [SerializeField] private HeroDataAsset _heroDataAsset;
+        [SerializeField] private SpriteRenderer _spriteRenderer;
+        [SerializeField] private SpriteAnimator _animator;
+        [SerializeField] private GameObject _auraVisualObj;
+        [SerializeField] private Transform _auraInnerObj;
         private GameObject _statusVfxObj;
         private SpriteAnimator _statusVfxAnim;
-        private Transform _worldHpFill;
+        [SerializeField] private Transform _worldHpFill;
+
+        public HeroId PresetHeroId => _heroDataAsset != null && _heroDataAsset.Data != null ? _heroDataAsset.Data.Id : _presetHeroId;
+        public void SetInspectorHeroConfig(HeroId id, HeroDataAsset dataAsset, SpriteRenderer sr, SpriteAnimator anim, Transform hpFill)
+        {
+            _presetHeroId = id;
+            _heroDataAsset = dataAsset;
+            _spriteRenderer = sr;
+            _animator = anim;
+            _worldHpFill = hpFill;
+        }
 
         // Held Weapon & Floating Sub-Weapon Mounts (Cầm súng ngắm bắn thay vì ném súng)
         private class MountedWeaponVisual
@@ -117,6 +130,7 @@ namespace GrindAndGlory
             _eggSpeedBuffTimer = 0f;
             _dashCooldownTimer = 0f;
             _dashActiveTimer = 0f;
+            _contactGraceUntil = -1f;
 
             EquippedWeapons.Clear();
             WeaponOrder.Clear();
@@ -154,7 +168,16 @@ namespace GrindAndGlory
         private void CreateMouseCrosshairVisual()
         {
             Transform oldCross = transform.Find("MouseCrosshair");
-            if (oldCross != null) Destroy(oldCross.gameObject);
+            if (oldCross != null)
+            {
+                _crosshairObj = oldCross.gameObject;
+                SpriteRenderer existingSr = _crosshairObj.GetComponent<SpriteRenderer>();
+                if (existingSr != null && existingSr.sprite == null)
+                {
+                    existingSr.sprite = GetOrCreateCrosshairSprite();
+                }
+                return;
+            }
 
             _crosshairObj = new GameObject("MouseCrosshair");
             _crosshairObj.transform.SetParent(transform, false);
@@ -209,7 +232,15 @@ namespace GrindAndGlory
         private void CreateWorldPlayerHud()
         {
             Transform oldHud = transform.Find("PlayerWorldHP");
-            if (oldHud != null) Destroy(oldHud.gameObject);
+            if (oldHud != null)
+            {
+                Transform existingFill = oldHud.Find("Fill");
+                if (existingFill != null)
+                {
+                    _worldHpFill = existingFill;
+                    return;
+                }
+            }
 
             GameObject root = new GameObject("PlayerWorldHP");
             root.transform.SetParent(transform, false);
@@ -345,7 +376,18 @@ namespace GrindAndGlory
         private void RebuildMountedWeaponVisuals()
         {
             Transform oldContainer = transform.Find("MountedWeaponsRoot");
-            if (oldContainer != null) Destroy(oldContainer.gameObject);
+            if (oldContainer != null)
+            {
+                if (Application.isPlaying)
+                {
+                    oldContainer.name = "_DestroyingMountedWeapons";
+                    Destroy(oldContainer.gameObject);
+                }
+                else
+                {
+                    DestroyImmediate(oldContainer.gameObject);
+                }
+            }
             _mountedWeapons.Clear();
 
             GameObject root = new GameObject("MountedWeaponsRoot");
@@ -987,7 +1029,7 @@ namespace GrindAndGlory
             if (IsDead || GodMode || _dashActiveTimer > 0f || Time.time < _contactGraceUntil) return;
 
             ApplyMonsterStatusEffect(appliesBurn, appliesBleed);
-            _contactGraceUntil = Time.time + 0.45f;
+            _contactGraceUntil = Application.isPlaying ? (Time.time + 0.45f) : -1f;
             float dmgTaken = GameDatabase.CalculateDamageTaken(monsterStrength, GetEffectiveEndurance());
             CurrentHP = Mathf.Max(0f, CurrentHP - dmgTaken);
             UpdateWorldHpBar();

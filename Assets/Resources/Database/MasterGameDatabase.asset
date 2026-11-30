@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f577c4708a28bcb47a665ec9b0751431, type: 3}
+  m_Name: MasterGameDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.GameDatabaseAsset
+  Heroes:
+  - {fileID: 11400000, guid: 085f97b8ddfd1ee4aa7fbd86de0214d8, type: 2}
+  - {fileID: 11400000, guid: 95207ba979343e24a85fb1ad66fb0584, type: 2}
+  - {fileID: 11400000, guid: 8c7954df01e9e2041a641c69584dd2c1, type: 2}
+  Weapons:
+  - {fileID: 11400000, guid: 644578159e93b3f419d5100441b7849e, type: 2}
+  - {fileID: 11400000, guid: c0d63d2f3d297924caa8cf8260ad0763, type: 2}
+  - {fileID: 11400000, guid: f41766c91bcf0234ea14722da56126c1, type: 2}
+  - {fileID: 11400000, guid: c1f9af162f6c29d46ae44995a39d2056, type: 2}
+  - {fileID: 11400000, guid: cb196b25c0332a049ac218a4ec66c87d, type: 2}
+  - {fileID: 11400000, guid: 2f624c1f57078cc41ab2098a8f501ba4, type: 2}
+  - {fileID: 11400000, guid: 1c478ccf631d520419acc79b3a1679d9, type: 2}
+  - {fileID: 11400000, guid: a2694d41a2650994ca896796e525013f, type: 2}
+  - {fileID: 11400000, guid: c6141d61ddf5bf04ab62152304fac305, type: 2}
+  PassiveSkills:
+  - {fileID: 11400000, guid: e1b6f90ecea25584cb1c19fe0492b829, type: 2}
+  - {fileID: 11400000, guid: 551c45777a79dbd4e984f6f939d877e3, type: 2}
+  - {fileID: 11400000, guid: 8bd9ad2c5aba960439a85bc0a3a8c82b, type: 2}
+  - {fileID: 11400000, guid: 2b2db7bdbc55a3d4cb202e80367e8c2b, type: 2}
+  - {fileID: 11400000, guid: 014883ac736a6f14b8aceec4a19f8822, type: 2}
+  Monsters:
+  - {fileID: 11400000, guid: d63b0af44d1009e4685495dfb0e9e3a3, type: 2}
+  - {fileID: 11400000, guid: 84999887ea8504342b30e3e90eb5c04d, type: 2}
+  - {fileID: 11400000, guid: a81fba0a127fe5043b6661f252465d05, type: 2}
+  - {fileID: 11400000, guid: 11fa4ae4ae9c17f458114da94cd520ef, type: 2}
+  - {fileID: 11400000, guid: d433b4ade116e284cb4367bdbc61622a, type: 2}
+  - {fileID: 11400000, guid: 11992acbbdac99e4aba0030e15b8f2a0, type: 2}
+  - {fileID: 11400000, guid: b135989c90a9534409f3d109b4608abc, type: 2}
+  - {fileID: 11400000, guid: 33cefd385331b2b4b901de4aec71ce9a, type: 2}
+  - {fileID: 11400000, guid: 0728e9e3b0398ed469c6e5d7a7989d37, type: 2}
+  - {fileID: 11400000, guid: bb4a88f49dedaaa428fc38c805f02943, type: 2}
+  - {fileID: 11400000, guid: 7c4c0b071f0ded4458f9b6a21b0ae43c, type: 2}
+  - {fileID: 11400000, guid: 1451ded764580f048892dad5dd2f666e, type: 2}
+  - {fileID: 11400000, guid: 5d02bbb57ef33d447b487120f01f7da9, type: 2}
+  Stages:
+  - {fileID: 11400000, guid: a45f0981edb3756459590f44e6c323eb, type: 2}
+  - {fileID: 11400000, guid: 6d50d0e7faa25ef4f83fec212caca994, type: 2}
+  - {fileID: 11400000, guid: 34cdda3afcbb93e4a83403d78a2a961a, type: 2}
+  EnergyCapsulePrefab: {fileID: 8816223786685406523, guid: f89ae16dff5a2d946ae30fbbe4d72711, type: 3}
+  RedBallPrefab: {fileID: 3318346295587222737, guid: 176f40d6517b76745ae096faed1f4bd3, type: 3}
+  ItemEggPrefab: {fileID: 8452446728136846630, guid: d42940024e0cc184db4a6edba13de283, type: 3}
+  ItemBoxPrefab: {fileID: 4175794496546534093, guid: 9ee413a2731186e4fbf13831b23f44c0, type: 3}

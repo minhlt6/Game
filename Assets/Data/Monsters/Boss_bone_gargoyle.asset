@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Boss_bone_gargoyle
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: 81e80b2b89beed94fb6e9250a848b7b9, type: 3}
+  MonsterPrefab: {fileID: 8385265634444904896, guid: a571f74c9a9549d48afd1fd7200d0b03, type: 3}
+  Data:
+    Id: boss_bone_gargoyle
+    DisplayName: Bone Gargoyle / Crimson
+    PrimaryAnimFolder: bone_gargoyle
+    SecondaryAnimFolder: crimson_murderer
+    PortraitSprite: Sprites/boss_bone_gargoyle
+    Category: 2
+    StagesAppearing: 02000000i
+    MaxHP: 2400
+    Strength: 28
+    Endurance: 14
+    Speed: 4.2
+    ExpReward: 80
+    GoldReward: 250
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Lao v\u1ED3 t\u1ED1c \u0111\u1ED9 cao / Ch\xE9m g\xE2y ch\u1EA3y m\xE1u"
+    HasRangedAttack: 0
+    HasChargeAttack: 1
+    HasAoEAttack: 0
+    AppliesBurn: 0
+    AppliesBleed: 1
+    SummonsMinions: 0
+    SpawnKillThreshold: 150

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3610c5cd6188e34d83876276424ee9f, type: 3}
+  m_Name: Hero_Eni
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.HeroDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: b4b0a258d9c72ab46b0bb272f84753ed, type: 3}
+  HeroPrefab: {fileID: 9181480363222256216, guid: 50cb86406e42e2144aa5919377fedc83, type: 3}
+  Data:
+    Id: 2
+    CodeName: Eni
+    AssetFolder: normal_mokoji
+    PortraitSprite: Sprites/hero_eni
+    DisplayName: Eni (normal_mokoji)
+    RoleTitle: "Ph\xF9 th\u1EE7y ki\u1EC3m so\xE1t"
+    LoreDescription: "N\u1EEF ph\xF9 th\u1EE7y chuy\xEAn v\u1EC1 ki\u1EC3m so\xE1t kh\xF4ng gian v\xE0 h\u1ED7 tr\u1EE3, c\xF3 v\u1EBB ngo\xE0i nh\u1ECF b\xE9 nh\u01B0ng l\xE0m nh\u1EEFng \u0111i\u1EC1u phi th\u01B0\u1EDDng v\u1EDBi S\xE1ch Ph\xE9p C\u1ED5 \u0110\u1EA1i."
+    StartingWeaponId: weapon_06_1
+    BaseHP: 110
+    HPPerLevel: 9
+    BaseAttack: 16
+    AttackPerLevel: 2.5
+    AttackStatLabel: Magic/ATK
+    BaseEndurance: 8
+    EndurancePerLevel: 1.5
+    BaseSpeed: 4.8
+    SpeedPerLevel: 0.08
+    ProgressionSummary: "Lv1: S\xE1ch Ph\xE9p C\u1ED5 \u0110\u1EA1i Lv1 (Freezing) | Lv3: Phi Ti\xEAu B\xF3ng \u0110\xEAm / T\u1EEB Tr\u01B0\u1EDDng 1 | Lv5: S\xE1ch Ph\xE9p Lv2 / H\u1ED3i Ph\u1EE5c 1 | Lv10: Cu\u1ED3ng Phong / Thi\xEAn L\xF4i | Lv15: Th\u1EA7n T\u1ED1c 2 / S\xE1ch Ph\xE9p Lv4"

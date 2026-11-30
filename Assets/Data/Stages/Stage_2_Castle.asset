@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a182dd73f0a75f149ac1bae4d3cb339f, type: 3}
+  m_Name: Stage_2_Castle
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.StageDataAsset
+  PreviewSpriteAsset: {fileID: 21300000, guid: ea7f21f678208394b9be3fe97298e161, type: 3}
+  StageMapPrefab: {fileID: 4149469810701959051, guid: a2db98305c47fa84a9d6875a181b1393, type: 3}
+  BgmClip: {fileID: 8300000, guid: 8a632bdaec1d659418e994cd673eedfd, type: 3}
+  Data:
+    StageNumber: 2
+    ChapterCode: chapter_5
+    Title: "M\xE0n 2: L\xE2u \u0110\xE0i B\xF3ng T\u1ED1i"
+    Subtitle: "Ph\xE1o \u0111\xE0i c\u1ED5 \xE2m u canh g\xE1c b\u1EDFi t\u1EED th\u1EA7n Grim Reaper"
+    LoreDescription: "L\xE2u \u0111\xE0i t\u1ED1i t\u0103m \u0111\xE1ng s\u1EE3 \u1EA9n s\xE2u gi\u1EEFa r\u1EEBng gi\xE0, n\u01A1i tr\xFA ng\u1EE5 c\u1EE7a chi\u1EBFn binh x\u01B0\u01A1ng, d\u01A1i h\xFAt m\xE1u, t\u01B0\u1EE3ng \u0111\xE1 Gargoyle v\xE0 th\u1EA7n ch\u1EBFt Grim Reaper."
+    PreviewSprite: Sprites/preview_stage_2
+    GroundSprite: Maps/ground_stage_2
+    PathSprite: Maps/ground_stage_2_path
+    BgmTrack: Audio/bgm_stage2
+    MiniBossKillsRequired: 150
+    FinalBossKillsRequired: 350
+    MiniBossId: boss_bone_gargoyle
+    FinalBossId: boss_grim_reaper
+    RegularMonsterIds:
+    - skeleton
+    - vampire_bat
+    - gargoyle
+    AmbientTint: {r: 0.82, g: 0.88, b: 0.98, a: 1}

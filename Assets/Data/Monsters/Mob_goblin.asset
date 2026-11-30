@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Mob_goblin
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: 54ed963ba193dc0428e11f7aaf291cc2, type: 3}
+  MonsterPrefab: {fileID: 1841815763278845176, guid: 60f09da19b4bb3d47bfb3a3e3561cf68, type: 3}
+  Data:
+    Id: goblin
+    DisplayName: Goblin (axe_goblin / bomber_goblin)
+    PrimaryAnimFolder: axe_goblin
+    SecondaryAnimFolder: bomber_goblin
+    PortraitSprite: Sprites/mob_goblin
+    Category: 1
+    StagesAppearing: 01000000i
+    MaxHP: 180
+    Strength: 10
+    Endurance: 5
+    Speed: 3.5
+    ExpReward: 4
+    GoldReward: 10
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, B\u1ED5 r\xECu / N\xE9m bom n\u1ED5 t\u1EA7m ng\u1EAFn"
+    HasRangedAttack: 1
+    HasChargeAttack: 0
+    HasAoEAttack: 0
+    AppliesBurn: 0
+    AppliesBleed: 0
+    SummonsMinions: 0
+    SpawnKillThreshold: 0

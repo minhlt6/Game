@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Mob_slime
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: d2e8b524775677c448143dcf75adbe4c, type: 3}
+  MonsterPrefab: {fileID: 6136675315559487807, guid: be154b7214423c448be529c755b88d1d, type: 3}
+  Data:
+    Id: slime
+    DisplayName: Slime (slime / emerald_slime)
+    PrimaryAnimFolder: slime
+    SecondaryAnimFolder: emerald_slime
+    PortraitSprite: Sprites/mob_slime
+    Category: 1
+    StagesAppearing: 01000000i
+    MaxHP: 100
+    Strength: 6
+    Endurance: 3
+    Speed: 2.5
+    ExpReward: 2
+    GoldReward: 5
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng (\xC1p s\xE1t va ch\u1EA1m)"
+    HasRangedAttack: 0
+    HasChargeAttack: 0
+    HasAoEAttack: 0
+    AppliesBurn: 0
+    AppliesBleed: 0
+    SummonsMinions: 0
+    SpawnKillThreshold: 0

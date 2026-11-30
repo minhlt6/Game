@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7263ecf9a29290d40abb244a8001bed9, type: 3}
+  m_Name: Boss_herald_of_death
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.MonsterDataAsset
+  PortraitSpriteAsset: {fileID: 21300000, guid: a82b9af325f393440ac8effd51ab0e50, type: 3}
+  MonsterPrefab: {fileID: 1889413344935022909, guid: 444c4a0fb50b1204f8530692d98301eb, type: 3}
+  Data:
+    Id: boss_herald_of_death
+    DisplayName: Herald of Death (kaiser_demon)
+    PrimaryAnimFolder: kaiser_demon
+    SecondaryAnimFolder: n_kaiser_demon
+    PortraitSprite: Sprites/boss_herald_of_death
+    Category: 3
+    StagesAppearing: 03000000i
+    MaxHP: 6500
+    Strength: 55
+    Endurance: 28
+    Speed: 4.6
+    ExpReward: 500
+    GoldReward: 1000
+    AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, B\xE3o l\u1EEDa (flame), Thi\xEAn l\xF4i (thunderbolt) & Tri\u1EC7u h\u1ED3i qu\xE1i"
+    HasRangedAttack: 1
+    HasChargeAttack: 0
+    HasAoEAttack: 1
+    AppliesBurn: 1
+    AppliesBleed: 0
+    SummonsMinions: 1
+    SpawnKillThreshold: 500

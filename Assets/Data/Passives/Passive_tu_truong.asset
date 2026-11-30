@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0a7542244e714b4c9618ee6cce77d1e, type: 3}
+  m_Name: Passive_tu_truong
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.PassiveSkillDataAsset
+  IconSpriteAsset: {fileID: 21300000, guid: ffa3dedeb1567fc489e99bfa1ff97dd8, type: 3}
+  Data:
+    Id: tu_truong
+    DisplayName: "T\u1EEB Tr\u01B0\u1EDDng"
+    IconSprite: Sprites/skill_tu_truong
+    DescriptionLv1: "T\u1EEB Tr\u01B0\u1EDDng 1: T\u0103ng +30% b\xE1n k\xEDnh thu th\u1EADp h\u1EA1t kinh nghi\u1EC7m (energy_capsules) v\xE0 v\u1EADt ph\u1EA9m."
+    DescriptionLv2: "T\u1EEB Tr\u01B0\u1EDDng 2: T\u0103ng +60% b\xE1n k\xEDnh thu th\u1EADp h\u1EA1t kinh nghi\u1EC7m (energy_capsules) v\xE0 v\u1EADt ph\u1EA9m."
+    MaxLevel: 2

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b458fc873ea55c4781f9ed3695331e1, type: 3}
+  m_Name: Weapon_weapon_02_1
+  m_EditorClassIdentifier: Assembly-CSharp::GrindAndGlory.WeaponDataAsset
+  IconSpriteAsset: {fileID: 21300000, guid: d32c6ace98020e2448b398e0d86e5973, type: 3}
+  Data:
+    Id: weapon_02_1
+    DisplayName: "R\xECu Chi\u1EBFn Xoay"
+    Category: 2
+    IconSprite: Sprites/weapon_02_1
+    EffectAnimFolder: 
+    Description: "(V\u0169 kh\xED ph\u1EE5 - V\u1EADt l\xFD) Ph\xF3ng r\xECu xoay theo qu\u1EF9 \u0111\u1EA1o v\xF2ng cung xuy\xEAn qua \u0111\xE1m \u0111\xF4ng qu\xE1i v\u1EADt."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +18% s\xE1t th\u01B0\u01A1ng, th\xEAm +1 r\xECu"
+    BaseDamage: 70
+    BaseCooldown: 2
+    DamageBonusPerLevel: 0.18
+    RangeOrRadiusBonusPerLevel: 0
+    ExtraProjectilesPerLevel: 1
+    CooldownReductionPerLevel: 0
+    SlowPercentBase: 0
+    SlowPercentPerLevel: 0
+    IsContinuousAura: 0

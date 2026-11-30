@@ -858,5 +858,146 @@ namespace GrindAndGlory
             }
             return Stages[0];
         }
+
+        // ==================== SCRIPTABLEOBJECT & PREFAB INTEGRATION ====================
+        private static GameDatabaseAsset _activeDatabaseAsset;
+        private static bool _hasSyncedDefaultAsset = false;
+
+        public static GameDatabaseAsset ActiveDatabaseAsset
+        {
+            get
+            {
+                if (_activeDatabaseAsset == null && !_hasSyncedDefaultAsset)
+                {
+                    SyncFromDatabaseAsset(null);
+                }
+                return _activeDatabaseAsset;
+            }
+        }
+
+        /// <summary>
+        /// Đồng bộ toàn bộ thông số từ MasterGameDatabase (ScriptableObject trên Inspector) vào bộ nhớ runtime.
+        /// Khi chỉnh sửa bất kỳ file .asset nào trên Inspector, trò chơi sẽ nhận ngay thông số mới.
+        /// </summary>
+        public static void SyncFromDatabaseAsset(GameDatabaseAsset customAsset = null)
+        {
+            _hasSyncedDefaultAsset = true;
+            GameDatabaseAsset db = customAsset != null
+                ? customAsset
+                : Resources.Load<GameDatabaseAsset>("Database/MasterGameDatabase");
+
+            if (db == null) return;
+            _activeDatabaseAsset = db;
+
+            if (db.Heroes != null && db.Heroes.Count > 0)
+            {
+                Heroes.Clear();
+                foreach (var h in db.Heroes)
+                {
+                    if (h != null && h.Data != null) Heroes.Add(h.Data);
+                }
+            }
+
+            if (db.Weapons != null && db.Weapons.Count > 0)
+            {
+                Weapons.Clear();
+                foreach (var w in db.Weapons)
+                {
+                    if (w != null && w.Data != null && !string.IsNullOrEmpty(w.Data.Id))
+                    {
+                        Weapons[w.Data.Id] = w.Data;
+                    }
+                }
+            }
+
+            if (db.PassiveSkills != null && db.PassiveSkills.Count > 0)
+            {
+                PassiveSkills.Clear();
+                foreach (var p in db.PassiveSkills)
+                {
+                    if (p != null && p.Data != null && !string.IsNullOrEmpty(p.Data.Id))
+                    {
+                        PassiveSkills[p.Data.Id] = p.Data;
+                    }
+                }
+            }
+
+            if (db.Monsters != null && db.Monsters.Count > 0)
+            {
+                Monsters.Clear();
+                foreach (var m in db.Monsters)
+                {
+                    if (m != null && m.Data != null && !string.IsNullOrEmpty(m.Data.Id))
+                    {
+                        Monsters[m.Data.Id] = m.Data;
+                    }
+                }
+            }
+
+            if (db.Stages != null && db.Stages.Count > 0)
+            {
+                Stages.Clear();
+                foreach (var s in db.Stages)
+                {
+                    if (s != null && s.Data != null) Stages.Add(s.Data);
+                }
+            }
+        }
+
+        public static GameObject GetHeroPrefab(HeroId id)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Heroes != null)
+            {
+                foreach (var h in db.Heroes)
+                {
+                    if (h != null && h.Data != null && h.Data.Id == id && h.HeroPrefab != null)
+                        return h.HeroPrefab;
+                }
+            }
+            return null;
+        }
+
+        public static GameObject GetMonsterPrefab(string monsterId)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Monsters != null)
+            {
+                foreach (var m in db.Monsters)
+                {
+                    if (m != null && m.Data != null && m.Data.Id == monsterId && m.MonsterPrefab != null)
+                        return m.MonsterPrefab;
+                }
+            }
+            return null;
+        }
+
+        public static GameObject GetStageMapPrefab(int stageNumber)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Stages != null)
+            {
+                foreach (var s in db.Stages)
+                {
+                    if (s != null && s.Data != null && s.Data.StageNumber == stageNumber && s.StageMapPrefab != null)
+                        return s.StageMapPrefab;
+                }
+            }
+            return null;
+        }
+
+        public static GameObject GetDropPrefab(DropItemType type)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db == null) return null;
+            switch (type)
+            {
+                case DropItemType.EnergyCapsule: return db.EnergyCapsulePrefab;
+                case DropItemType.RedBall: return db.RedBallPrefab;
+                case DropItemType.ItemEgg: return db.ItemEggPrefab;
+                case DropItemType.ItemBox: return db.ItemBoxPrefab;
+                default: return null;
+            }
+        }
     }
 }
