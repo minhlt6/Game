@@ -65,6 +65,10 @@ namespace GrindAndGlory
         private GameObject _statusVfxObj;
         private SpriteAnimator _statusVfxAnim;
         [SerializeField] private Transform _worldHpFill;
+        [SerializeField] private Transform _worldDashFill;
+        [SerializeField] private SpriteRenderer _worldDashFillRenderer;
+        private GameObject _worldDashRoot;
+        private float _dashReadyVisibleTimer;
 
         public HeroId PresetHeroId => _heroDataAsset != null && _heroDataAsset.Data != null ? _heroDataAsset.Data.Id : _presetHeroId;
         public void SetInspectorHeroConfig(HeroId id, HeroDataAsset dataAsset, SpriteRenderer sr, SpriteAnimator anim, Transform hpFill)
@@ -137,11 +141,11 @@ namespace GrindAndGlory
             EquippedPassives.Clear();
             _weaponCooldownTimers.Clear();
 
-            // Merchant permanent blessings from PlayerPrefs
-            int bonusHpLv = PlayerPrefs.GetInt("GG_Shop_HP", 0);
-            int bonusAtkLv = PlayerPrefs.GetInt("GG_Shop_ATK", 0);
-            int bonusEndLv = PlayerPrefs.GetInt("GG_Shop_END", 0);
-            int bonusSpdLv = PlayerPrefs.GetInt("GG_Shop_SPD", 0);
+            // Merchant permanent blessings (đồng bộ từ SaveSystem JSON & PlayerPrefs)
+            int bonusHpLv = SaveSystem.GetShopLevel("GG_Shop_HP");
+            int bonusAtkLv = SaveSystem.GetShopLevel("GG_Shop_ATK");
+            int bonusEndLv = SaveSystem.GetShopLevel("GG_Shop_END");
+            int bonusSpdLv = SaveSystem.GetShopLevel("GG_Shop_SPD");
 
             RecalculateStatsForCurrentLevel(bonusHpLv, bonusAtkLv, bonusEndLv, bonusSpdLv);
             CurrentHP = MaxHP;
@@ -231,47 +235,79 @@ namespace GrindAndGlory
 
         private void CreateWorldPlayerHud()
         {
-            Transform oldHud = transform.Find("PlayerWorldHP");
-            if (oldHud != null)
-            {
-                Transform existingFill = oldHud.Find("Fill");
-                if (existingFill != null)
-                {
-                    _worldHpFill = existingFill;
-                    return;
-                }
-            }
-
-            GameObject root = new GameObject("PlayerWorldHP");
-            root.transform.SetParent(transform, false);
-            root.transform.localPosition = new Vector3(0f, -0.25f, 0f);
-
+            Transform hudRoot = transform.Find("PlayerWorldHP");
             Sprite white = ResourceCache.GetWhiteSprite();
 
-            GameObject bg = new GameObject("BG");
-            bg.transform.SetParent(root.transform, false);
-            bg.transform.localScale = new Vector3(1.1f, 0.13f, 1f);
-            SpriteRenderer bgsr = bg.AddComponent<SpriteRenderer>();
-            bgsr.sprite = white;
-            bgsr.color = new Color(0.08f, 0.08f, 0.1f, 0.9f);
-            bgsr.sortingOrder = 2500;
+            if (hudRoot == null)
+            {
+                GameObject root = new GameObject("PlayerWorldHP");
+                root.transform.SetParent(transform, false);
+                root.transform.localPosition = new Vector3(0f, -0.25f, 0f);
+                hudRoot = root.transform;
 
-            GameObject fill = new GameObject("Fill");
-            fill.transform.SetParent(root.transform, false);
-            fill.transform.localScale = new Vector3(1.06f, 0.09f, 1f);
-            SpriteRenderer fsr = fill.AddComponent<SpriteRenderer>();
-            fsr.sprite = white;
-            fsr.color = new Color(0.2f, 0.95f, 0.35f, 1f);
-            fsr.sortingOrder = 2501;
-            _worldHpFill = fill.transform;
+                GameObject bg = new GameObject("BG");
+                bg.transform.SetParent(hudRoot, false);
+                bg.transform.localScale = new Vector3(1.1f, 0.13f, 1f);
+                SpriteRenderer bgsr = bg.AddComponent<SpriteRenderer>();
+                bgsr.sprite = white;
+                bgsr.color = new Color(0.08f, 0.08f, 0.1f, 0.9f);
+                bgsr.sortingOrder = 2500;
+
+                GameObject fill = new GameObject("Fill");
+                fill.transform.SetParent(hudRoot, false);
+                fill.transform.localScale = new Vector3(1.06f, 0.09f, 1f);
+                SpriteRenderer fsr = fill.AddComponent<SpriteRenderer>();
+                fsr.sprite = white;
+                fsr.color = new Color(0.2f, 0.95f, 0.35f, 1f);
+                fsr.sortingOrder = 2501;
+                _worldHpFill = fill.transform;
+            }
+            else if (_worldHpFill == null)
+            {
+                _worldHpFill = hudRoot.Find("Fill");
+            }
+
+            // Thanh hồi chiêu Lướt (Dash) mảnh màu xanh Cyan ngay dưới thanh máu nhân vật
+            Transform existingDash = hudRoot.Find("DashBar");
+            if (existingDash == null)
+            {
+                GameObject dashRoot = new GameObject("DashBar");
+                dashRoot.transform.SetParent(hudRoot, false);
+                dashRoot.transform.localPosition = new Vector3(0f, -0.105f, 0f);
+                _worldDashRoot = dashRoot;
+
+                GameObject dbg = new GameObject("DashBG");
+                dbg.transform.SetParent(dashRoot.transform, false);
+                dbg.transform.localScale = new Vector3(1.1f, 0.065f, 1f);
+                SpriteRenderer dbgsr = dbg.AddComponent<SpriteRenderer>();
+                dbgsr.sprite = white;
+                dbgsr.color = new Color(0.05f, 0.08f, 0.14f, 0.85f);
+                dbgsr.sortingOrder = 2500;
+
+                GameObject dfill = new GameObject("DashFill");
+                dfill.transform.SetParent(dashRoot.transform, false);
+                dfill.transform.localScale = new Vector3(1.06f, 0.042f, 1f);
+                _worldDashFillRenderer = dfill.AddComponent<SpriteRenderer>();
+                _worldDashFillRenderer.sprite = white;
+                _worldDashFillRenderer.color = new Color(0.25f, 0.92f, 1f, 1f);
+                _worldDashFillRenderer.sortingOrder = 2501;
+                _worldDashFill = dfill.transform;
+            }
+            else
+            {
+                _worldDashRoot = existingDash.gameObject;
+                _worldDashFill = existingDash.Find("DashFill");
+                if (_worldDashFill != null) _worldDashFillRenderer = _worldDashFill.GetComponent<SpriteRenderer>();
+            }
+            UpdateWorldDashBar(0f);
         }
 
         private void RecalculateStatsForCurrentLevel(int shopHp = -1, int shopAtk = -1, int shopEnd = -1, int shopSpd = -1)
         {
-            if (shopHp < 0) shopHp = PlayerPrefs.GetInt("GG_Shop_HP", 0);
-            if (shopAtk < 0) shopAtk = PlayerPrefs.GetInt("GG_Shop_ATK", 0);
-            if (shopEnd < 0) shopEnd = PlayerPrefs.GetInt("GG_Shop_END", 0);
-            if (shopSpd < 0) shopSpd = PlayerPrefs.GetInt("GG_Shop_SPD", 0);
+            if (shopHp < 0) shopHp = SaveSystem.GetShopLevel("GG_Shop_HP");
+            if (shopAtk < 0) shopAtk = SaveSystem.GetShopLevel("GG_Shop_ATK");
+            if (shopEnd < 0) shopEnd = SaveSystem.GetShopLevel("GG_Shop_END");
+            if (shopSpd < 0) shopSpd = SaveSystem.GetShopLevel("GG_Shop_SPD");
 
             int lvlOffset = Mathf.Max(0, CurrentLevel - 1);
             float prevMax = MaxHP;
@@ -667,8 +703,9 @@ namespace GrindAndGlory
             float dt = Time.deltaTime;
             _bossSlowTimer = Mathf.Max(0f, _bossSlowTimer - dt);
 
-            if (_dashCooldownTimer > 0f) _dashCooldownTimer -= dt;
-            if (_dashActiveTimer > 0f) _dashActiveTimer -= dt;
+            if (_dashCooldownTimer > 0f) _dashCooldownTimer = Mathf.Max(0f, _dashCooldownTimer - dt);
+            if (_dashActiveTimer > 0f) _dashActiveTimer = Mathf.Max(0f, _dashActiveTimer - dt);
+            UpdateWorldDashBar(dt);
             if (_eggSpeedBuffTimer > 0f) _eggSpeedBuffTimer -= dt;
             if (_hurtFlashTimer > 0f)
             {
@@ -894,9 +931,8 @@ namespace GrindAndGlory
                     float range = 2.45f * (1f + (wLv - 1) * wDef.RangeOrRadiusBonusPerLevel);
                     Vector2 slashDir = GetSmartTargetDirection(range + 2.5f, true);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_00", slashDir, new Color(1f, 0.92f, 0.45f, 1f));
-                    CombatAoEEffect.SpawnSlashArc(origin, slashDir, range, totalDmg, false, 1.8f);
-                    // Phóng thêm đạn kiếm khí ánh sáng xuyên mục tiêu từ nòng vũ khí cầm tay
-                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, slashDir, 13.0f, totalDmg * 0.55f, "Sprites/fx_bullet_gold", 2, 0f, 0f, 1.15f);
+                    CombatAoEEffect.SpawnSlashArc(origin, slashDir, range, totalDmg, false, 1.8f, "weapon_00");
+                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, slashDir, 13.0f, totalDmg * 0.55f, "Sprites/fx_bullet_gold", 2, 0f, 0f, 1.15f, "", false, "weapon_00");
                     if (_animator != null) _animator.PlayOneShot("attack", "idle");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.55f);
                     break;
@@ -912,7 +948,7 @@ namespace GrindAndGlory
                         float offset = (k - (count - 1) * 0.5f) * 12f;
                         float rad = (baseAng + offset) * Mathf.Deg2Rad;
                         Vector2 fireDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, fireDir, 10.2f, totalDmg, "Sprites/fx_proj_fire", 2, 0f, 0f, 1.15f, "", true);
+                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, fireDir, 10.2f, totalDmg, "Sprites/fx_proj_fire", 2, 0f, 0f, 1.15f, "", true, "weapon_04");
                     }
                     if (_animator != null) _animator.PlayOneShot("attack", "idle");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_fireball", 0.55f);
@@ -930,25 +966,25 @@ namespace GrindAndGlory
                         float offset = (k - (rays - 1) * 0.5f) * 14f;
                         float rad = (baseAng + offset) * Mathf.Deg2Rad;
                         Vector2 iceDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, iceDir, 10.8f, totalDmg, "Sprites/fx_proj_ice", 3, slowPct, 0f, 1.15f);
+                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, iceDir, 10.8f, totalDmg, "Sprites/fx_proj_ice", 3, slowPct, 0f, 1.15f, "", false, "weapon_06_1");
                     }
                     if (_animator != null) _animator.PlayOneShot("attack", "idle");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_ice", 0.55f);
                     break;
                 }
-                case "weapon_02_1": // Súng Tiểu Liên Xuyên Phá / Rìu Chiến (Cầm súng bắn đạn thay vì vứt súng)
+                case "weapon_02_1": // Súng Tiểu Liên Xuyên Phá / Rìu Chiến
                 {
                     int bulletCount = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
                     Vector2 aimDir = GetSmartTargetDirection(9.0f, false);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_02_1", aimDir, new Color(0.45f, 0.9f, 1f, 1f));
                     for (int k = 0; k < bulletCount; k++)
                     {
-                        CombatProjectile.SpawnSpinningAxe(muzzlePos, aimDir, k, bulletCount, totalDmg);
+                        CombatProjectile.SpawnSpinningAxe(muzzlePos, aimDir, k, bulletCount, totalDmg, "weapon_02_1");
                     }
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.45f);
                     break;
                 }
-                case "weapon_05_4": // Súng Laser Tốc Độ Cao / Phi Tiêu (Cầm súng bắn tia laser thay vì vứt súng)
+                case "weapon_05_4": // Súng Laser Tốc Độ Cao / Phi Tiêu
                 {
                     int laserCount = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
                     Vector2 aimDir = GetSmartTargetDirection(10.5f, false);
@@ -959,18 +995,18 @@ namespace GrindAndGlory
                         float offset = (k - (laserCount - 1) * 0.5f) * 9f;
                         float rad = (baseAng + offset) * Mathf.Deg2Rad;
                         Vector2 sDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, sDir, 14.5f, totalDmg, "Sprites/fx_bullet_laser", 2, 0f, 0f, 1.15f);
+                        CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, sDir, 14.5f, totalDmg, "Sprites/fx_bullet_laser", 2, 0f, 0f, 1.15f, "", false, "weapon_05_4");
                     }
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.35f);
                     break;
                 }
-                case "weapon_08": // Đại Pháo / Đại Đao Phán Quyết (Bắn đạn đại bác nổ + sóng chấn động đẩy lùi)
+                case "weapon_08": // Đại Pháo / Đại Đao Phán Quyết
                 {
                     float range = 3.1f * (1f + (wLv - 1) * 0.08f);
                     Vector2 cleaveDir = GetSmartTargetDirection(range + 2.5f, true);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_08", cleaveDir, new Color(1f, 0.65f, 0.2f, 1f));
-                    CombatAoEEffect.SpawnSlashArc(origin, cleaveDir, range, totalDmg, true, 5.2f);
-                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, cleaveDir, 11.5f, totalDmg * 0.65f, "Sprites/fx_cannon_shell", 4, 0f, 0f, 1.25f, "", true);
+                    CombatAoEEffect.SpawnSlashArc(origin, cleaveDir, range, totalDmg, true, 5.2f, "weapon_08");
+                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, cleaveDir, 11.5f, totalDmg * 0.65f, "Sprites/fx_cannon_shell", 4, 0f, 0f, 1.25f, "", true, "weapon_08");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.75f);
                     break;
                 }
@@ -978,7 +1014,7 @@ namespace GrindAndGlory
                 {
                     float radScale = 1.0f + (wLv - 1) * wDef.RangeOrRadiusBonusPerLevel;
                     Vector2 vortexDir = GetSmartTargetDirection(8.5f, false);
-                    CombatProjectile.SpawnHurricaneVortex(origin + vortexDir * 0.6f, vortexDir, totalDmg, radScale);
+                    CombatProjectile.SpawnHurricaneVortex(origin + vortexDir * 0.6f, vortexDir, totalDmg, radScale, "hurricane");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_wind", 0.55f);
                     break;
                 }
@@ -998,7 +1034,7 @@ namespace GrindAndGlory
                         {
                             strikePos = origin + moveDir * 3f + UnityEngine.Random.insideUnitCircle * 2f;
                         }
-                        CombatAoEEffect.SpawnThunderboltStrike(strikePos, totalDmg);
+                        CombatAoEEffect.SpawnThunderboltStrike(strikePos, totalDmg, "thunderbolt");
                     }
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_thunder", 0.60f);
                     break;
@@ -1016,7 +1052,7 @@ namespace GrindAndGlory
                         if (Vector2.Distance(origin, e.transform.position) <= auraRadius)
                         {
                             CombatAoEEffect.SpawnImpactBurst(e.transform.position, "Sprites/fx_muzzle_flash", new Color(1f, 0.9f, 0.35f, 0.85f), 0.55f);
-                            e.TakeWeaponDamage(tickDmg, false);
+                            e.TakeWeaponDamage(tickDmg, false, "awaken_aura");
                         }
                     }
                     break;
@@ -1035,6 +1071,11 @@ namespace GrindAndGlory
             UpdateWorldHpBar();
 
             FloatingTextPopup.Spawn(transform.position, $"-{Mathf.RoundToInt(dmgTaken)}", new Color(1f, 0.25f, 0.25f), 0.15f);
+            if (GrindAndGloryManager.Instance != null)
+            {
+                float shake = dmgTaken >= 12f ? 0.22f : 0.10f;
+                GrindAndGloryManager.Instance.TriggerCameraShake(shake, 0.18f);
+            }
             _hurtFlashTimer = 0.15f;
             if (_spriteRenderer != null) _spriteRenderer.color = new Color(1f, 0.4f, 0.4f, 1f);
             if (_animator != null) _animator.PlayOneShot("hurt", "idle");
@@ -1069,6 +1110,37 @@ namespace GrindAndGlory
             float ratio = Mathf.Clamp01(CurrentHP / Mathf.Max(1f, MaxHP));
             _worldHpFill.localScale = new Vector3(1.06f * ratio, 0.09f, 1f);
             _worldHpFill.localPosition = new Vector3(-1.06f * (1f - ratio) * 0.5f, 0f, 0f);
+        }
+
+        private void UpdateWorldDashBar(float dt)
+        {
+            if (_worldDashFill == null) return;
+            float readyRatio = 1f - Mathf.Clamp01(_dashCooldownTimer / DashCooldownMax);
+            _worldDashFill.localScale = new Vector3(1.06f * readyRatio, 0.042f, 1f);
+            _worldDashFill.localPosition = new Vector3(-1.06f * (1f - readyRatio) * 0.5f, 0f, 0f);
+
+            if (_dashCooldownTimer > 0.01f)
+            {
+                _dashReadyVisibleTimer = 1.2f;
+                if (_worldDashRoot != null && !_worldDashRoot.activeSelf) _worldDashRoot.SetActive(true);
+                if (_worldDashFillRenderer != null) _worldDashFillRenderer.color = new Color(0.28f, 0.72f, 0.95f, 0.95f);
+            }
+            else
+            {
+                if (_worldDashFillRenderer != null) _worldDashFillRenderer.color = new Color(0.35f, 1f, 0.95f, 1f);
+                if (Application.isPlaying && _worldDashRoot != null)
+                {
+                    if (_dashReadyVisibleTimer > 0f)
+                    {
+                        _dashReadyVisibleTimer -= dt;
+                        _worldDashRoot.SetActive(true);
+                    }
+                    else
+                    {
+                        _worldDashRoot.SetActive(false);
+                    }
+                }
+            }
         }
 
         public void CollectDropItem(DropItemController drop)

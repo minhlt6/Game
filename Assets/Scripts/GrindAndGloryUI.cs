@@ -8,6 +8,13 @@ using UnityEngine.InputSystem.UI;
 
 namespace GrindAndGlory
 {
+    public enum UISceneScope
+    {
+        All = 0,
+        MenuOnly = 1,
+        GameplayOnly = 2
+    }
+
     public class GrindAndGloryUI : MonoBehaviour
     {
         private GrindAndGloryManager _manager;
@@ -70,6 +77,10 @@ namespace GrindAndGlory
         [SerializeField] private GameObject _bannerObj;
         [SerializeField] private Text _bannerText;
         private float _bannerTimer;
+        [SerializeField] private GameObject _controlsHintObj;
+        [SerializeField] private CanvasGroup _controlsHintGroup;
+        private float _controlsHintTimer;
+        [SerializeField] private OffscreenIndicatorHUD _offscreenIndicators;
 
         [Header("7. Khung Ô Trang bị Vũ khí & Kỹ năng Nội tại")]
         [SerializeField] private Transform _weaponSlotsContainer;
@@ -97,6 +108,9 @@ namespace GrindAndGlory
         [SerializeField] private Button _btnResume;
         [SerializeField] private Button _btnRetryStage;
         [SerializeField] private Button _btnPauseToMenu;
+        [SerializeField] private Button _btnResetSave;
+        [SerializeField] private Text _resetSaveBtnText;
+        private float _resetSaveConfirmTimer;
 
         [Header("10. Màn hình Chiến thắng & Thất bại (Victory / Defeat)")]
         [SerializeField] private Text _victoryTitleText;
@@ -132,34 +146,52 @@ namespace GrindAndGlory
             return _font;
         }
 
-        public void InitializeUI(GrindAndGloryManager manager, bool forceRebuildHierarchy = false)
+        public void InitializeUI(GrindAndGloryManager manager, bool forceRebuildHierarchy = false, UISceneScope scope = UISceneScope.All)
         {
             _manager = manager;
             GetUIFont();
             EnsureEventSystem();
 
-            // Nếu trên Scene ĐÃ CÓ SẴN Canvas_GrindAndGloryUI (do người dùng kéo thả chỉnh sửa trên Scene View),
-            // giữ nguyên 100% bố cục, màu sắc, kích thước người dùng đã sửa — chỉ gắn sự kiện click cho các Button!
-            if (!forceRebuildHierarchy && _canvas != null && _mainMenuPanel != null && _hudPanel != null)
+            // Nếu trên Scene ĐÃ CÓ SẴN Canvas_GrindAndGloryUI (MainMenu có Menu panels hoặc Stage có Gameplay panels),
+            // giữ nguyên 100% bố cục kéo thả người dùng đã sửa — chỉ gắn sự kiện click cho các Button!
+            if (!forceRebuildHierarchy && _canvas != null && (_mainMenuPanel != null || _hudPanel != null))
             {
+                if (_hudPanel != null) EnsureOffscreenIndicators();
                 WireAllButtonListeners();
                 RefreshStateUI();
                 return;
             }
 
-            // Trường hợp khởi tạo lần đầu tiên hoặc chạy kiểm thử độc lập
+            // Khởi tạo mới theo phạm vi của từng Scene (tách biệt hoàn toàn Menu vs Stage Gameplay)
             CreateMasterCanvas();
-            BuildMainMenuPanel();
-            BuildPreGameSetupPanel();
-            BuildMerchantShopPanel();
-            BuildGameplayHudPanel();
-            BuildLevelUpPanel();
-            BuildPauseSettingsPanel();
-            BuildVictoryPanel();
-            BuildDefeatPanel();
+            if (scope == UISceneScope.All || scope == UISceneScope.MenuOnly)
+            {
+                BuildMainMenuPanel();
+                BuildPreGameSetupPanel();
+                BuildMerchantShopPanel();
+            }
+            if (scope == UISceneScope.All || scope == UISceneScope.GameplayOnly)
+            {
+                BuildGameplayHudPanel();
+                BuildLevelUpPanel();
+                BuildPauseSettingsPanel();
+                BuildVictoryPanel();
+                BuildDefeatPanel();
+            }
+            BuildEventBanner();
 
             WireAllButtonListeners();
             RefreshStateUI();
+        }
+
+        private void BuildEventBanner()
+        {
+            if (_canvas == null) return;
+            _bannerObj = CreatePanel(_canvas.transform, "EventBanner", new Vector2(0.5f, 1f), new Vector2(760f, 74f), new Color(0.10f, 0.12f, 0.20f, 0.94f));
+            _bannerObj.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -145f);
+            AddOutline(_bannerObj, new Color(1f, 0.82f, 0.25f, 0.9f), 2f);
+            _bannerText = CreateText(_bannerObj.transform, "BannerText", "", Vector2.zero, new Vector2(730f, 66f), 19, new Color(1f, 0.92f, 0.45f), FontStyle.Bold);
+            _bannerObj.SetActive(false);
         }
 
         private void EnsureEventSystem()
@@ -239,9 +271,8 @@ namespace GrindAndGlory
                     {
                         if (_manager.TrySpendGold(100))
                         {
-                            int cur = PlayerPrefs.GetInt(prefKey, 0);
-                            PlayerPrefs.SetInt(prefKey, cur + 1);
-                            PlayerPrefs.Save();
+                            int cur = SaveSystem.GetShopLevel(prefKey);
+                            SaveSystem.SetShopLevel(prefKey, cur + 1);
                             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_levelup", 0.75f);
                             RefreshMerchantShopUI();
                         }
@@ -327,6 +358,21 @@ namespace GrindAndGlory
             BindButton(_btnResume, () => _manager.TogglePauseMenu(false));
             BindButton(_btnRetryStage, () => _manager.StartStageBattle(_manager.SelectedHero, _manager.SelectedStageNumber));
             BindButton(_btnPauseToMenu, () => _manager.OpenMainMenu());
+            BindButton(_btnResetSave, () =>
+            {
+                if (_resetSaveConfirmTimer > 0f)
+                {
+                    _resetSaveConfirmTimer = 0f;
+                    if (_resetSaveBtnText != null) _resetSaveBtnText.text = "Xóa Dữ Liệu Lưu (save_data.json)";
+                    _manager.ResetAllSavedProgress();
+                }
+                else
+                {
+                    _resetSaveConfirmTimer = 4.0f;
+                    if (_resetSaveBtnText != null) _resetSaveBtnText.text = "BẤM LẦN NỮA ĐỂ XÁC NHẬN XÓA TOÀN BỘ LƯU!";
+                    if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_button", 0.7f);
+                }
+            });
 
             // 7. Victory & Defeat
             BindButton(_btnNextStage, () =>
@@ -372,7 +418,7 @@ namespace GrindAndGlory
         // ==================== 1. MAIN MENU PANEL ====================
         private void BuildMainMenuPanel()
         {
-            _mainMenuPanel = CreateFullScreenPanel("MainMenuPanel", new Color(0.025f, 0.04f, 0.075f, 0.98f));
+            _mainMenuPanel = CreateFullScreenPanel("MainMenuPanel", new Color(0.025f, 0.04f, 0.075f, 1f));
             CreateText(_mainMenuPanel.transform, "Brand", "PIXEL GAMING   /   ASTRAL", new Vector2(-540f, 420f), new Vector2(600f, 40f), 22, new Color(0.45f, 0.8f, 0.85f), FontStyle.Bold, TextAnchor.MiddleLeft);
             CreateText(_mainMenuPanel.transform, "GameTitle", "GRIND\nAND GLORY", new Vector2(-480f, 180f), new Vector2(720f, 250f), 88, Color.white, FontStyle.Bold, TextAnchor.MiddleLeft);
             CreateText(_mainMenuPanel.transform, "Subtitle", "Bảo vệ Astral. Viết nên huyền thoại.", new Vector2(-480f, 10f), new Vector2(720f, 55f), 28, new Color(0.65f, 0.73f, 0.82f), FontStyle.Normal, TextAnchor.MiddleLeft);
@@ -399,7 +445,7 @@ namespace GrindAndGlory
         // ==================== 2. PRE-GAME SETUP PANEL ====================
         private void BuildPreGameSetupPanel()
         {
-            _setupPanel = CreateFullScreenPanel("PreGameSetupPanel", new Color(0.06f, 0.08f, 0.13f, 0.96f));
+            _setupPanel = CreateFullScreenPanel("PreGameSetupPanel", new Color(0.05f, 0.07f, 0.12f, 1f));
 
             CreateText(_setupPanel.transform, "HeaderTitle", "Chuẩn bị hành trình",
                 new Vector2(0f, 475f), new Vector2(1400f, 54f), 38, new Color(1f, 0.85f, 0.25f), FontStyle.Bold);
@@ -520,7 +566,7 @@ namespace GrindAndGlory
         // ==================== 3. MERCHANT SHOP PANEL ====================
         private void BuildMerchantShopPanel()
         {
-            _merchantPanel = CreateFullScreenPanel("MerchantShopPanel", new Color(0.06f, 0.07f, 0.12f, 0.96f));
+            _merchantPanel = CreateFullScreenPanel("MerchantShopPanel", new Color(0.05f, 0.06f, 0.11f, 1f));
             GameObject box = CreatePanel(_merchantPanel.transform, "ShopBox", new Vector2(0.5f, 0.5f), new Vector2(1180f, 760f), new Color(0.12f, 0.14f, 0.22f, 0.98f));
             AddOutline(box, new Color(0.95f, 0.78f, 0.25f, 0.9f), 3f);
 
@@ -577,7 +623,7 @@ namespace GrindAndGlory
             {
                 if (i < _shopLevelTexts.Length && _shopLevelTexts[i] != null)
                 {
-                    _shopLevelTexts[i].text = $"Cấp: +{PlayerPrefs.GetInt(keys[i], 0)}";
+                    _shopLevelTexts[i].text = $"Cấp: +{SaveSystem.GetShopLevel(keys[i])}";
                 }
             }
         }
@@ -648,7 +694,7 @@ namespace GrindAndGlory
             _btnHudPause = CreateMenuButton(topRightBox.transform, "BtnHudPause", "[R / Esc] Menu", new Vector2(152f, -48f), new Vector2(146f, 34f),
                 new Color(0.28f, 0.34f, 0.48f), null);
             Text pauseBtnTxt = _btnHudPause.GetComponentInChildren<Text>();
-            if (pauseBtnTxt != null) pauseBtnTxt.fontSize = 15;
+            if (pauseBtnTxt != null) pauseBtnTxt.fontSize = 32;
 
             // TOP-CENTER
             _hudBossBarObj = CreatePanel(_hudPanel.transform, "BossHPBarPanel", new Vector2(0.5f, 1f), new Vector2(720f, 78f), new Color(0.16f, 0.06f, 0.08f, 0.92f));
@@ -669,12 +715,6 @@ namespace GrindAndGlory
             _hudBossHpFill = bHpFillObj.GetComponent<Image>();
             _hudBossHpValueText = CreateText(bHpBg.transform, "BossHPVal", "3500 / 3500", Vector2.zero, new Vector2(660f, 24f), 15, Color.white, FontStyle.Bold);
             _hudBossBarObj.SetActive(false);
-
-            _bannerObj = CreatePanel(_hudPanel.transform, "EventBanner", new Vector2(0.5f, 1f), new Vector2(760f, 74f), new Color(0.10f, 0.12f, 0.20f, 0.92f));
-            _bannerObj.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -145f);
-            AddOutline(_bannerObj, new Color(1f, 0.82f, 0.25f, 0.9f), 2f);
-            _bannerText = CreateText(_bannerObj.transform, "BannerText", "", Vector2.zero, new Vector2(730f, 66f), 19, new Color(1f, 0.92f, 0.45f), FontStyle.Bold);
-            _bannerObj.SetActive(false);
 
             // BOTTOM
             GameObject bottomEquipBar = CreatePanel(_hudPanel.transform, "BottomEquipmentBar", new Vector2(0.5f, 0f), new Vector2(1140f, 114f), new Color(0.08f, 0.10f, 0.16f, 0.88f));
@@ -699,7 +739,46 @@ namespace GrindAndGlory
             pContainer.GetComponent<RectTransform>().anchoredPosition = new Vector2(285f, -10f);
             _passiveSlotsContainer = pContainer.transform;
 
+            // Quick Controls Hint pill (tự mờ đi sau 6.5 giây đầu trận)
+            _controlsHintObj = CreatePanel(_hudPanel.transform, "QuickControlsHint", new Vector2(0.5f, 0f), new Vector2(1080f, 36f), new Color(0.06f, 0.09f, 0.15f, 0.84f));
+            RectTransform hintRt = _controlsHintObj.GetComponent<RectTransform>();
+            hintRt.pivot = new Vector2(0.5f, 0f);
+            hintRt.anchoredPosition = new Vector2(0f, 138f);
+            AddOutline(_controlsHintObj, new Color(0.35f, 0.82f, 1f, 0.65f), 1.5f);
+            _controlsHintGroup = _controlsHintObj.AddComponent<CanvasGroup>();
+            _controlsHintGroup.blocksRaycasts = false;
+            CreateText(_controlsHintObj.transform, "HintText",
+                "[WASD] Di chuyển  •  [Chuột] Ngắm 360°  •  [Space / Shift] Lướt né  •  [T] Đổi ngắm  •  [Lăn chuột] Zoom  •  [R / Esc] Tạm dừng",
+                Vector2.zero, new Vector2(1050f, 30f), 14, new Color(0.82f, 0.95f, 1f), FontStyle.Bold);
+            _controlsHintObj.SetActive(false);
+
+            EnsureOffscreenIndicators();
             BuildDefaultPreviewEquipmentSlots();
+        }
+
+        private void EnsureOffscreenIndicators()
+        {
+            if (_hudPanel == null) return;
+            if (_offscreenIndicators == null)
+            {
+                _offscreenIndicators = _hudPanel.GetComponent<OffscreenIndicatorHUD>();
+                if (_offscreenIndicators == null)
+                {
+                    _offscreenIndicators = _hudPanel.AddComponent<OffscreenIndicatorHUD>();
+                }
+            }
+            if (Application.isPlaying)
+            {
+                _offscreenIndicators.Initialize(GetUIFont());
+            }
+        }
+
+        public void TriggerControlsHintFade()
+        {
+            if (_controlsHintObj == null) return;
+            _controlsHintObj.SetActive(true);
+            if (_controlsHintGroup != null) _controlsHintGroup.alpha = 1f;
+            _controlsHintTimer = 8.0f;
         }
 
         private void BuildDefaultPreviewEquipmentSlots()
@@ -857,14 +936,19 @@ namespace GrindAndGlory
                 new Color(0.20f, 0.55f, 0.45f), null);
             _pauseGodModeBtnText = _btnTestGodMode.GetComponentInChildren<Text>();
 
-            _btnResume = CreateMenuButton(box.transform, "BtnResume", "Tiếp tục", new Vector2(0f, -145f), new Vector2(560f, 60f),
+            _btnResume = CreateMenuButton(box.transform, "BtnResume", "Tiếp tục", new Vector2(0f, -135f), new Vector2(560f, 56f),
                 new Color(0.20f, 0.65f, 0.32f), null);
 
-            _btnRetryStage = CreateMenuButton(box.transform, "BtnRetryStage", "Chơi lại", new Vector2(0f, -218f), new Vector2(560f, 54f),
+            _btnRetryStage = CreateMenuButton(box.transform, "BtnRetryStage", "Chơi lại", new Vector2(-145f, -206f), new Vector2(270f, 50f),
                 new Color(0.82f, 0.48f, 0.15f), null);
 
-            _btnPauseToMenu = CreateMenuButton(box.transform, "BtnPauseToMenu", "THOÁT Về trang chủ", new Vector2(0f, -288f), new Vector2(560f, 54f),
+            _btnPauseToMenu = CreateMenuButton(box.transform, "BtnPauseToMenu", "Về trang chủ", new Vector2(145f, -206f), new Vector2(270f, 50f),
                 new Color(0.55f, 0.22f, 0.26f), null);
+
+            _btnResetSave = CreateMenuButton(box.transform, "BtnResetSave", "Xóa Dữ Liệu Lưu (save_data.json)", new Vector2(0f, -276f), new Vector2(560f, 44f),
+                new Color(0.32f, 0.18f, 0.22f), null);
+            _resetSaveBtnText = _btnResetSave.GetComponentInChildren<Text>();
+            if (_resetSaveBtnText != null) _resetSaveBtnText.fontSize = 36;
         }
 
         // ==================== 7. VICTORY & DEFEAT PANELS ====================
@@ -958,25 +1042,28 @@ namespace GrindAndGlory
             StageDefinition stg = _manager.CurrentStage ?? GameDatabase.GetStage(1);
             PlayerController p = PlayerController.Instance;
             int lv = p != null ? p.CurrentLevel : 1;
+            int mins = Mathf.FloorToInt(_manager.StageElapsedTime / 60f);
+            int secs = Mathf.FloorToInt(_manager.StageElapsedTime % 60f);
+            string combatStats =
+                $"<color=#FFE066>• Nhân vật:</color> {GameDatabase.GetHero(_manager.SelectedHero).DisplayName} (Level {lv})  |  <color=#88E5FF>Thời gian:</color> {mins:00}:{secs:00}\n" +
+                $"<color=#7FFFD4>• Quái tiêu diệt:</color> {_manager.CurrentKills} Kills  |  <color=#FFD700>Vàng trận này:</color> +{_manager.SessionGold}G (Tổng: {_manager.TotalSavedGold}G)\n" +
+                $"<color=#FFAE66>• Tổng sát thương:</color> {Mathf.RoundToInt(_manager.TotalDamageDealt):N0} DMG (<color=#FFE066>{_manager.TotalCritHits} Chí mạng</color>)\n" +
+                $"<color=#99FFAA>• Vũ khí MVP:</color> {_manager.GetMvpWeaponSummary()}";
 
             if (_manager.SelectedStageNumber >= 3)
             {
                 _victoryTitleText.text = "CHIẾN THẮNG TOÀN BỘ GAME GRIND AND GLORY!";
                 _victoryDetailText.text =
-                    "Chúc mừng nhà mạo hiểm gia! Bạn đã đánh bại Ác quỷ Địa ngục <b>Herald of Death</b> và đóng cánh cổng dẫn tới Địa ngục!\n" +
-                    "Không còn nguồn năng lượng hắc ám, đám ma quỷ tan biến và vùng đất <b>Astral</b> đã lấy lại sự bình yên vốn có.\n\n" +
-                    $"<color=#FFE066>• Nhân vật vinh danh:</color> {GameDatabase.GetHero(_manager.SelectedHero).DisplayName} (Đạt Level {lv})\n" +
-                    $"<color=#7FFFD4>• Tổng số quái tiêu diệt:</color> {_manager.CurrentKills} Kills  |  <color=#FFD700>Vàng thưởng:</color> +{_manager.SessionGold} Gold";
+                    "Chúc mừng nhà mạo hiểm gia! Bạn đã đánh bại <b>Herald of Death</b>, đóng Cổng Địa Ngục và khôi phục bình yên cho vùng đất <b>Astral</b>!\n\n" +
+                    combatStats;
                 if (_victoryNextStageBtnObj != null) _victoryNextStageBtnObj.SetActive(false);
             }
             else
             {
                 _victoryTitleText.text = $"CHIẾN THẮNG {stg.Title.ToUpper()}!";
                 _victoryDetailText.text =
-                    $"Bạn đã vượt qua thử thách tại <b>{stg.Title}</b> và tiêu diệt thành công Final Boss <b>{GameDatabase.Monsters[stg.FinalBossId].DisplayName}</b>!\n\n" +
-                    $"<color=#FFE066>• Nhân vật:</color> {GameDatabase.GetHero(_manager.SelectedHero).DisplayName} (Level {lv})\n" +
-                    $"<color=#7FFFD4>• Quái tiêu diệt:</color> {_manager.CurrentKills} Kills\n" +
-                    $"<color=#FFD700>• Vàng thu thập trong màn:</color> +{_manager.SessionGold} Gold";
+                    $"Bạn đã vượt qua <b>{stg.Title}</b> và tiêu diệt Final Boss <b>{GameDatabase.Monsters[stg.FinalBossId].DisplayName}</b>!\n\n" +
+                    combatStats;
                 if (_victoryNextStageBtnObj != null) _victoryNextStageBtnObj.SetActive(true);
             }
         }
@@ -987,12 +1074,15 @@ namespace GrindAndGlory
             StageDefinition stg = _manager.CurrentStage ?? GameDatabase.GetStage(1);
             PlayerController p = PlayerController.Instance;
             int lv = p != null ? p.CurrentLevel : 1;
+            int mins = Mathf.FloorToInt(_manager.StageElapsedTime / 60f);
+            int secs = Mathf.FloorToInt(_manager.StageElapsedTime % 60f);
 
             _defeatDetailText.text =
-                $"Nhà mạo hiểm gia đã kiệt sức tại <b>{stg.Title}</b> khi lượng máu (HP) giảm về 0.\n" +
-                $"Hãy ghé thăm Thương gia xứ Astral hoặc thử lại với chiến thuật nâng cấp Vũ khí / Kỹ năng tối ưu hơn!\n\n" +
-                $"• Cấp độ đạt được: Level {lv}  |  Số quái tiêu diệt: {_manager.CurrentKills} / {stg.FinalBossKillsRequired} Kills\n" +
-                $"• Vàng thu được đã lưu: +{_manager.SessionGold} Gold";
+                $"Nhà mạo hiểm gia đã kiệt sức tại <b>{stg.Title}</b> — hãy ghé Thương gia xứ Astral nâng cấp chỉ số hoặc thử chiến thuật mới!\n\n" +
+                $"<color=#FFE066>• Cấp độ:</color> Level {lv}  |  <color=#88E5FF>Thời gian sống sót:</color> {mins:00}:{secs:00}\n" +
+                $"<color=#7FFFD4>• Quái tiêu diệt:</color> {_manager.CurrentKills} / {stg.FinalBossKillsRequired} Kills  |  <color=#FFD700>Vàng đã lưu:</color> +{_manager.SessionGold}G\n" +
+                $"<color=#FFAE66>• Tổng sát thương:</color> {Mathf.RoundToInt(_manager.TotalDamageDealt):N0} DMG ({_manager.TotalCritHits} Chí mạng)\n" +
+                $"<color=#99FFAA>• Vũ khí MVP:</color> {_manager.GetMvpWeaponSummary()}";
         }
 
         public void ShowBanner(string message)
@@ -1006,12 +1096,37 @@ namespace GrindAndGlory
         private void Update()
         {
             if (!Application.isPlaying) return;
+            float unscaledDt = Time.unscaledDeltaTime;
+
             if (_bannerTimer > 0f)
             {
-                _bannerTimer -= Time.unscaledDeltaTime;
+                _bannerTimer -= unscaledDt;
                 if (_bannerTimer <= 0f && _bannerObj != null)
                 {
                     _bannerObj.SetActive(false);
+                }
+            }
+
+            if (_controlsHintTimer > 0f && _controlsHintObj != null)
+            {
+                _controlsHintTimer -= unscaledDt;
+                if (_controlsHintGroup != null)
+                {
+                    _controlsHintGroup.alpha = _controlsHintTimer < 1.5f
+                        ? Mathf.Clamp01(_controlsHintTimer / 1.5f) : 1f;
+                }
+                if (_controlsHintTimer <= 0f)
+                {
+                    _controlsHintObj.SetActive(false);
+                }
+            }
+
+            if (_resetSaveConfirmTimer > 0f)
+            {
+                _resetSaveConfirmTimer -= unscaledDt;
+                if (_resetSaveConfirmTimer <= 0f && _resetSaveBtnText != null)
+                {
+                    _resetSaveBtnText.text = "Xóa Dữ Liệu Lưu (save_data.json)";
                 }
             }
 

@@ -33,3 +33,8 @@ MonoBehaviour:
     - gargoyle
     - lava_slime
     AmbientTint: {r: 1, g: 0.86, b: 0.8, a: 1}
+    InitialSpawnInterval: 1.15
+    MinSpawnInterval: 0.48
+    BaseMaxRegularEnemies: 15
+    PeakMaxRegularEnemies: 41
+    SpawnRampDurationSeconds: 180

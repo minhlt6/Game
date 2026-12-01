@@ -22,7 +22,45 @@ namespace GrindAndGlory
         public static bool DisableAutoBootstrapForTests = false;
 
         public const string MainMenuSceneName = "MainMenuScene";
-        public const string GameplaySceneName = "GameplayScene";
+        public const string Stage1SceneName = "Stage1_ForestScene";
+        public const string Stage2SceneName = "Stage2_CastleScene";
+        public const string Stage3SceneName = "Stage3_HellGateScene";
+
+        public static string GetStageSceneName(int stageNumber)
+        {
+            switch (Mathf.Clamp(stageNumber, 1, 3))
+            {
+                case 2: return Stage2SceneName;
+                case 3: return Stage3SceneName;
+                default: return Stage1SceneName;
+            }
+        }
+
+        public static bool TryGetStageNumberFromSceneName(string sceneName, out int stageNumber)
+        {
+            if (string.Equals(sceneName, Stage1SceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                stageNumber = 1;
+                return true;
+            }
+            if (string.Equals(sceneName, Stage2SceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                stageNumber = 2;
+                return true;
+            }
+            if (string.Equals(sceneName, Stage3SceneName, System.StringComparison.OrdinalIgnoreCase))
+            {
+                stageNumber = 3;
+                return true;
+            }
+            stageNumber = 1;
+            return false;
+        }
+
+        public static bool IsMainMenuScene(string sceneName)
+        {
+            return string.Equals(sceneName, MainMenuSceneName, System.StringComparison.OrdinalIgnoreCase);
+        }
 
         private static bool _hasPendingSceneBattleLaunch = false;
         private static HeroId _pendingSceneHero = HeroId.Mercy;
@@ -96,9 +134,63 @@ namespace GrindAndGlory
         public bool FinalBossDefeated { get; private set; }
         public EnemyController ActiveBoss { get; private set; }
 
+        // Thống kê chiến đấu cuối trận (Victory / Defeat Combat Summary)
+        public float TotalDamageDealt { get; private set; }
+        public int TotalCritHits { get; private set; }
+        public readonly Dictionary<string, float> WeaponDamageBreakdown = new Dictionary<string, float>();
+
+        // Camera Shake state (giữ camera bám mượt mà không bị trôi tọa độ)
+        private Vector3 _cameraLogicalPos = new Vector3(0f, 0f, -10f);
+        private float _shakeTimer;
+        private float _shakeDuration;
+        private float _shakeIntensity;
+
         private float _spawnTimer;
         private int _pendingLevelUps;
         private List<UpgradeOption> _currentUpgradeChoices = new List<UpgradeOption>();
+
+        public void TriggerCameraShake(float intensity, float duration = 0.18f)
+        {
+            if (!Application.isPlaying) return;
+            if (intensity >= _shakeIntensity || _shakeTimer <= 0f)
+            {
+                _shakeIntensity = Mathf.Clamp(intensity, 0.04f, 0.45f);
+                _shakeDuration = Mathf.Max(0.06f, duration);
+                _shakeTimer = _shakeDuration;
+            }
+        }
+
+        public void RecordDamageDealt(string weaponId, float damage, bool isCrit)
+        {
+            if (damage <= 0f) return;
+            TotalDamageDealt += damage;
+            if (isCrit) TotalCritHits++;
+            string key = string.IsNullOrEmpty(weaponId) ? "other" : weaponId;
+            if (WeaponDamageBreakdown.TryGetValue(key, out float prev))
+                WeaponDamageBreakdown[key] = prev + damage;
+            else
+                WeaponDamageBreakdown[key] = damage;
+        }
+
+        public string GetMvpWeaponSummary()
+        {
+            string bestId = null;
+            float bestDmg = 0f;
+            foreach (var kv in WeaponDamageBreakdown)
+            {
+                if (kv.Value > bestDmg)
+                {
+                    bestDmg = kv.Value;
+                    bestId = kv.Key;
+                }
+            }
+            if (string.IsNullOrEmpty(bestId) || bestDmg <= 0f) return "Chưa có dữ liệu";
+
+            string displayName = bestId == "burn" ? "Hiệu ứng Bỏng lửa"
+                : (GameDatabase.Weapons.TryGetValue(bestId, out WeaponDefinition w) ? w.DisplayName : bestId);
+            float share = TotalDamageDealt > 0.1f ? (bestDmg / TotalDamageDealt) * 100f : 100f;
+            return $"{displayName} ({Mathf.RoundToInt(bestDmg):N0} DMG — {share:0.#}%)";
+        }
 
         public void SetInspectorReferences(GameDatabaseAsset dbAsset, Camera cam, AudioManager audio, MapEnvironmentBuilder map, GrindAndGloryUI ui, GameFlowState initialState, HeroId hero, int stage)
         {
@@ -127,7 +219,7 @@ namespace GrindAndGlory
             // Đồng bộ dữ liệu từ ScriptableObject (nếu người dùng có chỉnh sửa thông số trên Inspector)
             GameDatabase.SyncFromDatabaseAsset(_databaseAsset);
 
-            TotalSavedGold = PlayerPrefs.GetInt("GG_TotalGold", 300);
+            TotalSavedGold = SaveSystem.Data.TotalGold;
             CurrentStage = GameDatabase.GetStage(SelectedStageNumber);
 
             if (Application.isPlaying)
@@ -143,13 +235,16 @@ namespace GrindAndGlory
         public void BuildEditorSceneVisuals(GameFlowState previewState, int stageNum = 1, bool forceReloadMapPrefab = false)
         {
             GameDatabase.SyncFromDatabaseAsset(_databaseAsset);
+            string activeScene = SceneManager.GetActiveScene().name;
+            bool isMenuScene = IsMainMenuScene(activeScene);
+
             bool stageChanged = SelectedStageNumber != Mathf.Clamp(stageNum, 1, 3);
             SelectedStageNumber = Mathf.Clamp(stageNum, 1, 3);
             CurrentStage = GameDatabase.GetStage(SelectedStageNumber);
             State = previewState;
 
-            EnsureCoreComponents();
-            if (_mapBuilder != null)
+            EnsureCoreComponents(createMapBuilderIfMissing: !isMenuScene);
+            if (!isMenuScene && _mapBuilder != null)
             {
                 _mapBuilder.BuildStageMap(SelectedStageNumber, forceReloadMapPrefab || stageChanged);
             }
@@ -168,21 +263,22 @@ namespace GrindAndGlory
             if (_hasPendingSceneBattleLaunch)
             {
                 HeroId h = _pendingSceneHero;
-                int s = _pendingSceneStage;
+                int s = TryGetStageNumberFromSceneName(activeSceneName, out int sceneStage) ? sceneStage : _pendingSceneStage;
                 _hasPendingSceneBattleLaunch = false;
                 StartStageBattleInternal(h, s, preserveScenePlacedEntities: false);
             }
-            else if (string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase))
+            else if (TryGetStageNumberFromSceneName(activeSceneName, out int directStageNumber))
             {
-                // Khi mở thẳng GameplayScene và bấm Play: giữ nguyên Nhân vật, Vật cản, Bản đồ & Quái vật người dùng đã kéo thả trên Scene!
+                // Khi mở thẳng Stage1/Stage2/Stage3 Scene và bấm Play:
+                // tự nhận đúng màn chơi của Scene đó & giữ nguyên 100% Bản đồ/Vật cản/Quái đã kéo thả!
                 PlayerController scenePlayer = FindAnyObjectByType<PlayerController>();
                 HeroId heroToRun = scenePlayer != null ? scenePlayer.PresetHeroId : SelectedHero;
-                StartStageBattleInternal(heroToRun, SelectedStageNumber, preserveScenePlacedEntities: true);
+                StartStageBattleInternal(heroToRun, directStageNumber, preserveScenePlacedEntities: true);
             }
             else
             {
-                SelectedHero = (HeroId)PlayerPrefs.GetInt("GG_LastHero", (int)SelectedHero);
-                SelectedStageNumber = Mathf.Clamp(PlayerPrefs.GetInt("GG_LastStage", SelectedStageNumber), 1, 3);
+                SelectedHero = (HeroId)SaveSystem.Data.LastHero;
+                SelectedStageNumber = Mathf.Clamp(SaveSystem.Data.LastStage, 1, 3);
                 OpenMainMenuInternal();
             }
         }
@@ -192,7 +288,7 @@ namespace GrindAndGlory
             if (Instance == this) Instance = null;
         }
 
-        private void EnsureCoreComponents()
+        private void EnsureCoreComponents(bool createMapBuilderIfMissing = true)
         {
             if (_mainCamera == null) _mainCamera = Camera.main;
             if (_mainCamera == null)
@@ -203,7 +299,7 @@ namespace GrindAndGlory
                 camObj.AddComponent<AudioListener>();
                 _mainCamera.orthographic = true;
                 _mainCamera.orthographicSize = 8.2f;
-                _mainCamera.backgroundColor = new Color(0.07f, 0.08f, 0.11f, 1f);
+                _mainCamera.backgroundColor = new Color(0.03f, 0.04f, 0.08f, 1f);
                 _mainCamera.transform.position = new Vector3(0f, 0f, -10f);
             }
 
@@ -211,7 +307,10 @@ namespace GrindAndGlory
             if (_audioManager == null) _audioManager = gameObject.AddComponent<AudioManager>();
 
             if (_mapBuilder == null) _mapBuilder = GetComponent<MapEnvironmentBuilder>();
-            if (_mapBuilder == null) _mapBuilder = gameObject.AddComponent<MapEnvironmentBuilder>();
+            if (_mapBuilder == null && createMapBuilderIfMissing && !IsMainMenuScene(SceneManager.GetActiveScene().name))
+            {
+                _mapBuilder = gameObject.AddComponent<MapEnvironmentBuilder>();
+            }
 
             if (_ui == null) _ui = GetComponent<GrindAndGloryUI>();
             if (_ui == null) _ui = FindAnyObjectByType<GrindAndGloryUI>();
@@ -227,7 +326,7 @@ namespace GrindAndGlory
 
             string activeSceneName = SceneManager.GetActiveScene().name;
             if (!DisableAutoBootstrapForTests &&
-                string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase) &&
+                !IsMainMenuScene(activeSceneName) &&
                 Application.CanStreamedLevelBeLoaded(MainMenuSceneName))
             {
                 CleanupActiveEntities(preserveScenePlayer: false, preserveSceneEnemiesAndDrops: false);
@@ -244,10 +343,7 @@ namespace GrindAndGlory
             State = GameFlowState.MainMenu;
             CleanupActiveEntities(preserveScenePlayer: false, preserveSceneEnemiesAndDrops: false);
 
-            if (_mapBuilder != null)
-            {
-                _mapBuilder.BuildStageMap(SelectedStageNumber, forceReloadFromPrefab: false);
-            }
+            // MainMenuScene hoàn toàn sạch, KHÔNG dựng nền bản đồ màn chơi phía sau!
             if (AudioManager.Instance != null)
             {
                 AudioManager.Instance.PlayBgm("Audio/bgm_menu");
@@ -275,8 +371,8 @@ namespace GrindAndGlory
         public void ContinueSavedGame()
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_button");
-            SelectedHero = (HeroId)PlayerPrefs.GetInt("GG_LastHero", 0);
-            SelectedStageNumber = Mathf.Clamp(PlayerPrefs.GetInt("GG_LastStage", 1), 1, 3);
+            SelectedHero = (HeroId)SaveSystem.Data.LastHero;
+            SelectedStageNumber = Mathf.Clamp(SaveSystem.Data.LastStage, 1, 3);
             StartStageBattle(SelectedHero, SelectedStageNumber);
         }
 
@@ -286,20 +382,21 @@ namespace GrindAndGlory
             SelectedHero = heroId;
             SelectedStageNumber = Mathf.Clamp(stageNumber, 1, 3);
 
-            PlayerPrefs.SetInt("GG_LastHero", (int)SelectedHero);
-            PlayerPrefs.SetInt("GG_LastStage", SelectedStageNumber);
-            PlayerPrefs.Save();
+            SaveSystem.Data.LastHero = (int)SelectedHero;
+            SaveSystem.Data.LastStage = SelectedStageNumber;
+            SaveSystem.Save();
 
             string activeSceneName = SceneManager.GetActiveScene().name;
+            string targetStageScene = GetStageSceneName(SelectedStageNumber);
             if (!DisableAutoBootstrapForTests &&
-                !string.Equals(activeSceneName, GameplaySceneName, System.StringComparison.OrdinalIgnoreCase) &&
-                Application.CanStreamedLevelBeLoaded(GameplaySceneName))
+                !string.Equals(activeSceneName, targetStageScene, System.StringComparison.OrdinalIgnoreCase) &&
+                Application.CanStreamedLevelBeLoaded(targetStageScene))
             {
                 _hasPendingSceneBattleLaunch = true;
                 _pendingSceneHero = SelectedHero;
                 _pendingSceneStage = SelectedStageNumber;
                 CleanupActiveEntities(preserveScenePlayer: false, preserveSceneEnemiesAndDrops: false);
-                SceneManager.LoadScene(GameplaySceneName);
+                SceneManager.LoadScene(targetStageScene);
                 return;
             }
 
@@ -325,6 +422,10 @@ namespace GrindAndGlory
             FinalBossSpawned = false;
             FinalBossDefeated = false;
             ActiveBoss = null;
+            TotalDamageDealt = 0f;
+            TotalCritHits = 0;
+            WeaponDamageBreakdown.Clear();
+            _shakeTimer = 0f;
             _pendingLevelUps = 0;
             _spawnTimer = 0.5f;
 
@@ -383,6 +484,7 @@ namespace GrindAndGlory
             if (_ui != null)
             {
                 _ui.RefreshStateUI();
+                _ui.TriggerControlsHintFade();
                 _ui.ShowBanner($"{CurrentStage.Title}\nTiêu diệt {CurrentStage.MiniBossKillsRequired} quái gọi Mini Boss | {CurrentStage.FinalBossKillsRequired} quái gọi Final Boss!");
             }
         }
@@ -415,10 +517,8 @@ namespace GrindAndGlory
                 DropItemController.ActiveDrops.Clear();
             }
 
-            foreach (var proj in FindObjectsByType<CombatProjectile>(FindObjectsInactive.Exclude))
-            {
-                if (proj != null) Destroy(proj.gameObject);
-            }
+            CombatProjectile.ReturnAllActiveToPool();
+            FloatingTextPopup.ReturnAllActiveToPool();
         }
 
         private void Update()
@@ -464,9 +564,20 @@ namespace GrindAndGlory
             _spawnTimer -= dt;
             if (_spawnTimer <= 0f)
             {
-                float ramp = Mathf.SmoothStep(0f, 1f, StageElapsedTime / 180f);
+                float rampDuration = CurrentStage != null && CurrentStage.SpawnRampDurationSeconds > 10f
+                    ? CurrentStage.SpawnRampDurationSeconds : 180f;
+                float initInterval = CurrentStage != null && CurrentStage.InitialSpawnInterval > 0.1f
+                    ? CurrentStage.InitialSpawnInterval : 1.35f;
+                float minInterval = CurrentStage != null && CurrentStage.MinSpawnInterval > 0.1f
+                    ? CurrentStage.MinSpawnInterval : 0.55f;
+                int baseMax = CurrentStage != null && CurrentStage.BaseMaxRegularEnemies > 0
+                    ? CurrentStage.BaseMaxRegularEnemies : 12;
+                int peakMax = CurrentStage != null && CurrentStage.PeakMaxRegularEnemies >= baseMax
+                    ? CurrentStage.PeakMaxRegularEnemies : (26 + SelectedStageNumber * 5);
+
+                float ramp = Mathf.SmoothStep(0f, 1f, StageElapsedTime / rampDuration);
                 bool recovering = PlayerController.Instance != null && PlayerController.Instance.CurrentHP < PlayerController.Instance.MaxHP * 0.3f;
-                int maxRegular = Mathf.RoundToInt(Mathf.Lerp(12f, 26f + SelectedStageNumber * 5, ramp));
+                int maxRegular = Mathf.RoundToInt(Mathf.Lerp(baseMax, peakMax, ramp));
                 if (recovering || (ActiveBoss != null && !ActiveBoss.IsDead)) maxRegular = Mathf.Max(8, maxRegular / 2);
                 if (EnemyController.ActiveEnemies.Count < maxRegular)
                 {
@@ -477,7 +588,7 @@ namespace GrindAndGlory
                         SpawnRegularMonsterAroundPlayer();
                     }
                 }
-                _spawnTimer = Mathf.Max(0.55f, 1.35f - (StageElapsedTime / 180f) * 0.45f);
+                _spawnTimer = Mathf.Max(minInterval, Mathf.Lerp(initInterval, minInterval, StageElapsedTime / rampDuration));
             }
 
             CheckBossMilestones();
@@ -503,7 +614,22 @@ namespace GrindAndGlory
                 target.y = Mathf.Clamp(target.y, b.yMin + 4f, b.yMax - 4f);
             }
 
-            _mainCamera.transform.position = Vector3.Lerp(_mainCamera.transform.position, target, dt * 8f);
+            _cameraLogicalPos = Vector3.Lerp(_cameraLogicalPos, target, dt * 8f);
+            _cameraLogicalPos.z = -10f;
+
+            Vector3 shakeOffset = Vector3.zero;
+            if (_shakeTimer > 0f)
+            {
+                _shakeTimer -= dt;
+                float decay = Mathf.Clamp01(_shakeTimer / Mathf.Max(0.01f, _shakeDuration));
+                float mag = _shakeIntensity * decay;
+                shakeOffset = new Vector3(
+                    UnityEngine.Random.Range(-mag, mag),
+                    UnityEngine.Random.Range(-mag, mag),
+                    0f);
+            }
+
+            _mainCamera.transform.position = _cameraLogicalPos + shakeOffset;
         }
 
         private void SpawnRegularMonsterAroundPlayer()
@@ -573,6 +699,7 @@ namespace GrindAndGlory
                 AudioManager.Instance.PlaySfx("sfx_boss_spawn", 0.9f);
                 AudioManager.Instance.PlayBgm("Audio/bgm_boss");
             }
+            TriggerCameraShake(0.24f, 0.28f);
             ShowBannerMessage($"CẢNH BÁO MINI BOSS XUẤT HIỆN!\n{ActiveBoss.Definition.DisplayName} cùng Đội Cận Vệ đã chặn đường!");
         }
 
@@ -605,6 +732,7 @@ namespace GrindAndGlory
                 AudioManager.Instance.PlaySfx("sfx_boss_spawn", 1.0f);
                 AudioManager.Instance.PlayBgm("Audio/bgm_boss");
             }
+            TriggerCameraShake(0.34f, 0.36f);
             ShowBannerMessage($"TRÙM CUỐI MÀN XUẤT HIỆN!\n{ActiveBoss.Definition.DisplayName} đã giáng lâm với sức mạnh hủy diệt!");
         }
 
@@ -640,23 +768,23 @@ namespace GrindAndGlory
             if (amount <= 0) return;
             SessionGold += amount;
             TotalSavedGold += amount;
-            PlayerPrefs.SetInt("GG_TotalGold", TotalSavedGold);
+            SaveSystem.Data.TotalGold = TotalSavedGold;
+            SaveSystem.Save();
         }
 
         public bool TrySpendGold(int cost)
         {
             if (TotalSavedGold < cost) return false;
             TotalSavedGold -= cost;
-            PlayerPrefs.SetInt("GG_TotalGold", TotalSavedGold);
-            PlayerPrefs.Save();
+            SaveSystem.Data.TotalGold = TotalSavedGold;
+            SaveSystem.Save();
             return true;
         }
 
         public void UnlockAllAndGrantDemoResources()
         {
-            PlayerPrefs.SetInt("GG_UnlockedStage", 3);
+            SaveSystem.Data.UnlockedStage = 3;
             AddGold(5000);
-            PlayerPrefs.Save();
 
             if (PlayerController.Instance != null && !PlayerController.Instance.IsDead)
             {
@@ -672,6 +800,20 @@ namespace GrindAndGlory
             {
                 _ui.RefreshStateUI();
                 _ui.ShowBanner("[CHẾ ĐỘ DEMO / F1] Đã mở khóa toàn bộ 3 Màn chơi & nhận +5,000 Gold!");
+            }
+        }
+
+        public void ResetAllSavedProgress()
+        {
+            SaveSystem.ResetAllProgress();
+            TotalSavedGold = SaveSystem.Data.TotalGold;
+            SelectedHero = HeroId.Mercy;
+            SelectedStageNumber = 1;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_button", 0.8f);
+            if (_ui != null)
+            {
+                _ui.RefreshStateUI();
+                _ui.ShowBanner("ĐÃ XÓA DỮ LIỆU LƯU (save_data.json)! Vàng đặt về 300G & Màn 1.");
             }
         }
 
@@ -740,13 +882,8 @@ namespace GrindAndGlory
 
         private void OnStageVictory()
         {
-            int unlocked = PlayerPrefs.GetInt("GG_UnlockedStage", 1);
-            if (SelectedStageNumber >= unlocked && SelectedStageNumber < 3)
-            {
-                PlayerPrefs.SetInt("GG_UnlockedStage", SelectedStageNumber + 1);
-            }
+            SaveSystem.RecordStageClear(SelectedStageNumber, CurrentKills, StageElapsedTime);
             AddGold(CurrentStage != null ? CurrentStage.StageNumber * 200 : 200);
-            PlayerPrefs.Save();
 
             State = GameFlowState.Victory;
             Time.timeScale = 0f;
@@ -762,7 +899,7 @@ namespace GrindAndGlory
 
         public void OnPlayerDefeated()
         {
-            PlayerPrefs.Save();
+            SaveSystem.Save();
             State = GameFlowState.Defeat;
             Time.timeScale = 0f;
             if (AudioManager.Instance != null)

@@ -62,9 +62,9 @@ namespace GrindAndGlory.Editor
                 scenes = new[]
                 {
                     "Assets/Scenes/MainMenuScene.unity",
-                    "Assets/Scenes/GameplayScene.unity",
-                    "Assets/Scenes/SampleScene.unity",
-                    "Assets/Scenes/GrindAndGlory.unity"
+                    "Assets/Scenes/Stage1_ForestScene.unity",
+                    "Assets/Scenes/Stage2_CastleScene.unity",
+                    "Assets/Scenes/Stage3_HellGateScene.unity"
                 },
                 locationPathName = exePath,
                 target = BuildTarget.StandaloneWindows64,
@@ -82,43 +82,50 @@ namespace GrindAndGlory.Editor
             }
         }
 
-        [MenuItem("Grind and Glory/5. Mở MainMenuScene (Menu, Chọn Tướng & Cửa Hàng)")]
+        [MenuItem("Grind and Glory/5. Mở Scene: Menu Chính (MainMenuScene)")]
         public static void OpenMainMenuSceneEditor()
         {
             if (!File.Exists("Assets/Scenes/MainMenuScene.unity")) SetupGameScenes();
             EditorSceneManager.OpenScene("Assets/Scenes/MainMenuScene.unity");
         }
 
-        [MenuItem("Grind and Glory/6. Mở GameplayScene (Đấu Trường Chiến Đấu)")]
-        public static void OpenGameplaySceneEditor()
+        [MenuItem("Grind and Glory/6. Mở Scene: Màn 1 — Khu Rừng Astral (Stage1_ForestScene)")]
+        public static void OpenStage1SceneEditor()
         {
-            if (!File.Exists("Assets/Scenes/GameplayScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/GameplayScene.unity");
+            if (!File.Exists("Assets/Scenes/Stage1_ForestScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/Stage1_ForestScene.unity");
         }
 
-        [MenuItem("Grind and Glory/7. Xem Giao diện trên Scene: Menu Chính (Main Menu)")]
+        [MenuItem("Grind and Glory/7. Mở Scene: Màn 2 — Lâu Đài Bóng Tối (Stage2_CastleScene)")]
+        public static void OpenStage2SceneEditor()
+        {
+            if (!File.Exists("Assets/Scenes/Stage2_CastleScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/Stage2_CastleScene.unity");
+        }
+
+        [MenuItem("Grind and Glory/8. Mở Scene: Màn 3 — Cổng Địa Ngục (Stage3_HellGateScene)")]
+        public static void OpenStage3SceneEditor()
+        {
+            if (!File.Exists("Assets/Scenes/Stage3_HellGateScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/Stage3_HellGateScene.unity");
+        }
+
+        [MenuItem("Grind and Glory/9. Xem UI trên Scene hiện tại: Menu Chính")]
         public static void PreviewMainMenuInScene() => SetActiveScenePreview(GameFlowState.MainMenu);
 
-        [MenuItem("Grind and Glory/8. Xem Giao diện trên Scene: Chọn Tướng & Màn Chơi (Pre-Game Setup)")]
+        [MenuItem("Grind and Glory/10. Xem UI trên Scene hiện tại: Chọn Tướng & Màn Chơi")]
         public static void PreviewSetupInScene() => SetActiveScenePreview(GameFlowState.PreGameSetup);
 
-        [MenuItem("Grind and Glory/9. Xem Giao diện trên Scene: Cửa Hàng Thương Gia (Merchant Shop)")]
+        [MenuItem("Grind and Glory/11. Xem UI trên Scene hiện tại: Cửa Hàng Thương Gia")]
         public static void PreviewMerchantInScene() => SetActiveScenePreview(GameFlowState.MerchantShop);
 
-        [MenuItem("Grind and Glory/10. Xem Giao diện trên Scene: Đấu Trường & HUD Chiến Đấu (Gameplay)")]
+        [MenuItem("Grind and Glory/12. Xem UI trên Scene hiện tại: Đấu Trường & HUD")]
         public static void PreviewGameplayInScene() => SetActiveScenePreview(GameFlowState.Playing);
 
         private static void SetActiveScenePreview(GameFlowState state)
         {
             GrindAndGloryManager mgr = UnityEngine.Object.FindAnyObjectByType<GrindAndGloryManager>();
-            if (mgr == null)
-            {
-                GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
-                sysObj.AddComponent<AudioManager>();
-                sysObj.AddComponent<MapEnvironmentBuilder>();
-                sysObj.AddComponent<GrindAndGloryUI>();
-                mgr = sysObj.AddComponent<GrindAndGloryManager>();
-            }
+            if (mgr == null) return;
             mgr.BuildEditorSceneVisuals(state, mgr.SelectedStageNumber);
             Selection.activeGameObject = mgr.gameObject;
             SceneView.RepaintAll();
@@ -330,6 +337,7 @@ namespace GrindAndGlory.Editor
                 $"burn={ResourceCache.GetAnimationFrames("burn", "attack").Count}, freezing={ResourceCache.GetAnimationFrames("freezing", "attack").Count}, bleeding={ResourceCache.GetAnimationFrames("bleeding", "attack").Count}");
 
             // 7. Kiểm thử Tích hợp Gameplay Loop & Hệ thống Nâng cấp (Simulation Tests)
+            bool hadStage1MapBeforeTest = GameObject.Find("Stage_1_MapEnvironment") != null;
             GameObject testSys = new GameObject("TestSystem");
             MapEnvironmentBuilder mapBuilder = testSys.AddComponent<MapEnvironmentBuilder>();
             mapBuilder.BuildStageMap(1);
@@ -446,6 +454,11 @@ namespace GrindAndGlory.Editor
 
             UnityEngine.Object.DestroyImmediate(testPlayerObj);
             UnityEngine.Object.DestroyImmediate(testSys);
+            if (!hadStage1MapBeforeTest)
+            {
+                GameObject strayStage1 = GameObject.Find("Stage_1_MapEnvironment");
+                if (strayStage1 != null) UnityEngine.Object.DestroyImmediate(strayStage1);
+            }
             GrindAndGloryManager.DisableAutoBootstrapForTests = false;
             EnemyController.ActiveEnemies.RemoveAll(e => e == null);
             DropItemController.ActiveDrops.RemoveAll(d => d == null);
@@ -465,39 +478,56 @@ namespace GrindAndGlory.Editor
             DrawDefaultInspector();
 
             GrindAndGloryManager mgr = (GrindAndGloryManager)target;
-            EditorGUILayout.Space(10);
-            EditorGUILayout.HelpBox(
-                "BẢNG ĐIỀU KHIỂN HIỂN THỊ TRỰC TIẾP TRÊN SCENE & GAME VIEW (KHÔNG CẦN BẤM PLAY):\n" +
-                "Bấm vào các nút dưới đây để chuyển đổi màn hình Giao diện (UI) hoặc Bản đồ ngay trong Editor.",
-                MessageType.Info);
+            string currentScene = SceneManager.GetActiveScene().name;
+            bool isMenuScene = GrindAndGloryManager.IsMainMenuScene(currentScene);
 
-            EditorGUILayout.LabelField("1. Chuyển đổi Màn hình Giao diện (8 Screens):", EditorStyles.boldLabel);
-            if (GUILayout.Button("Màn hình 1: Menu Chính (MainMenuPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.MainMenu, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 2: Chọn Nhân Vật & Màn Chơi (PreGameSetupPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.PreGameSetup, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 3: Cửa Hàng Thương Gia (MerchantShopPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.MerchantShop, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 4: Đấu Trường Chiến Đấu & HUD (GameplayHudPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.Playing, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 5: Chọn Thẻ Nâng Cấp Khi Lên Cấp (LevelUpPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.LevelUpSelection, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 6: Tạm Dừng & Cài Đặt (PauseSettingsPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.Paused, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 7: Chiến Thắng Màn Chơi (VictoryPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.Victory, mgr.SelectedStageNumber);
-            if (GUILayout.Button("Màn hình 8: Thất Bại (DefeatPanel)", GUILayout.Height(28)))
-                mgr.BuildEditorSceneVisuals(GameFlowState.Defeat, mgr.SelectedStageNumber);
+            EditorGUILayout.Space(10);
+            if (isMenuScene)
+            {
+                EditorGUILayout.HelpBox(
+                    "MAIN MENU SCENE (Độc lập, KHÔNG có nền màn chơi phía sau):\n" +
+                    "Bấm các nút bên dưới để xem nhanh 3 màn hình Menu hoặc mở trực tiếp 3 Scene màn chơi riêng.",
+                    MessageType.Info);
+
+                EditorGUILayout.LabelField("1. Chuyển đổi Giao diện Menu (3 Screens):", EditorStyles.boldLabel);
+                if (GUILayout.Button("Menu Chính (MainMenuPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.MainMenu, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Chọn Nhân Vật & Màn Chơi (PreGameSetupPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.PreGameSetup, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Cửa Hàng Thương Gia (MerchantShopPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.MerchantShop, mgr.SelectedStageNumber);
+            }
+            else
+            {
+                EditorGUILayout.HelpBox(
+                    $"SCENE MÀN CHƠI RIÊNG ({currentScene}):\n" +
+                    "Bấm các nút bên dưới để xem nhanh 5 màn hình Giao diện chiến đấu ngay trong Editor.",
+                    MessageType.Info);
+
+                EditorGUILayout.LabelField("1. Chuyển đổi Giao diện Chiến đấu (5 Screens):", EditorStyles.boldLabel);
+                if (GUILayout.Button("Đấu Trường & HUD (GameplayHUDPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.Playing, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Chọn Thẻ Nâng Cấp (LevelUpSelectionPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.LevelUpSelection, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Tạm Dừng & Cài Đặt (PauseSettingsPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.Paused, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Chiến Thắng (VictoryPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.Victory, mgr.SelectedStageNumber);
+                if (GUILayout.Button("Thất Bại (DefeatPanel)", GUILayout.Height(26)))
+                    mgr.BuildEditorSceneVisuals(GameFlowState.Defeat, mgr.SelectedStageNumber);
+            }
 
             EditorGUILayout.Space(8);
-            EditorGUILayout.LabelField("2. Chuyển đổi Bản đồ Màn chơi hiển thị trên Scene (3 Stages):", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("2. Mở nhanh 4 Scene Độc Lập của Dự Án:", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Màn 1: Khu Rừng Astral", GUILayout.Height(26)))
-                mgr.BuildEditorSceneVisuals(mgr.State, 1);
-            if (GUILayout.Button("Màn 2: Lâu Đài Bóng Tối", GUILayout.Height(26)))
-                mgr.BuildEditorSceneVisuals(mgr.State, 2);
-            if (GUILayout.Button("Màn 3: Cổng Địa Ngục", GUILayout.Height(26)))
-                mgr.BuildEditorSceneVisuals(mgr.State, 3);
+            if (GUILayout.Button("Main Menu", GUILayout.Height(26)))
+                GrindAndGloryEditorSetup.OpenMainMenuSceneEditor();
+            if (GUILayout.Button("Stage 1: Rừng", GUILayout.Height(26)))
+                GrindAndGloryEditorSetup.OpenStage1SceneEditor();
+            if (GUILayout.Button("Stage 2: Lâu Đài", GUILayout.Height(26)))
+                GrindAndGloryEditorSetup.OpenStage2SceneEditor();
+            if (GUILayout.Button("Stage 3: Địa Ngục", GUILayout.Height(26)))
+                GrindAndGloryEditorSetup.OpenStage3SceneEditor();
             EditorGUILayout.EndHorizontal();
         }
     }

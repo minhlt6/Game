@@ -142,6 +142,13 @@ namespace GrindAndGlory
         public string FinalBossId;
         public string[] RegularMonsterIds;
         public Color AmbientTint;
+
+        [Header("Cấu hình Nhịp sinh Quái (Chỉnh trực tiếp trên Inspector)")]
+        public float InitialSpawnInterval = 1.35f;
+        public float MinSpawnInterval = 0.55f;
+        public int BaseMaxRegularEnemies = 12;
+        public int PeakMaxRegularEnemies = 31;
+        public float SpawnRampDurationSeconds = 180f;
     }
 
     public static class GameDatabase
@@ -746,7 +753,12 @@ namespace GrindAndGlory
                 MiniBossId = "boss_goblin",
                 FinalBossId = "boss_golem",
                 RegularMonsterIds = new[] { "slime", "goblin", "wild_boar" },
-                AmbientTint = new Color(0.95f, 1.0f, 0.92f, 1f)
+                AmbientTint = new Color(0.95f, 1.0f, 0.92f, 1f),
+                InitialSpawnInterval = 1.35f,
+                MinSpawnInterval = 0.58f,
+                BaseMaxRegularEnemies = 12,
+                PeakMaxRegularEnemies = 31,
+                SpawnRampDurationSeconds = 180f
             },
             new StageDefinition
             {
@@ -764,7 +776,12 @@ namespace GrindAndGlory
                 MiniBossId = "boss_bone_gargoyle",
                 FinalBossId = "boss_grim_reaper",
                 RegularMonsterIds = new[] { "skeleton", "vampire_bat", "gargoyle" },
-                AmbientTint = new Color(0.82f, 0.88f, 0.98f, 1f)
+                AmbientTint = new Color(0.82f, 0.88f, 0.98f, 1f),
+                InitialSpawnInterval = 1.25f,
+                MinSpawnInterval = 0.52f,
+                BaseMaxRegularEnemies = 14,
+                PeakMaxRegularEnemies = 36,
+                SpawnRampDurationSeconds = 180f
             },
             new StageDefinition
             {
@@ -782,7 +799,12 @@ namespace GrindAndGlory
                 MiniBossId = "boss_guardian_fire",
                 FinalBossId = "boss_herald_of_death",
                 RegularMonsterIds = new[] { "gargoyle", "lava_slime" },
-                AmbientTint = new Color(1.0f, 0.86f, 0.80f, 1f)
+                AmbientTint = new Color(1.0f, 0.86f, 0.80f, 1f),
+                InitialSpawnInterval = 1.15f,
+                MinSpawnInterval = 0.48f,
+                BaseMaxRegularEnemies = 15,
+                PeakMaxRegularEnemies = 41,
+                SpawnRampDurationSeconds = 180f
             }
         };
 

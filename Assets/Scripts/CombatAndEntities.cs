@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GrindAndGlory
@@ -12,29 +13,57 @@ namespace GrindAndGlory
 
     public class FloatingTextPopup : MonoBehaviour
     {
+        private const int MaxPoolSize = 80;
+        private static readonly Queue<FloatingTextPopup> _pool = new Queue<FloatingTextPopup>();
+        private static readonly List<FloatingTextPopup> _activePopups = new List<FloatingTextPopup>();
+
         private TextMesh _textMesh;
         private TextMesh _shadowMesh;
         private Vector3 _velocity;
         private float _lifetime = 0.78f;
         private float _timer;
         private Color _baseColor;
+        private bool _inPool;
 
-        public static void Spawn(Vector3 worldPos, string text, Color color, float fontSize = 0.14f)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ClearPool()
         {
-            if (!Application.isPlaying) return;
+            _pool.Clear();
+            _activePopups.Clear();
+        }
+
+        public static void ReturnAllActiveToPool()
+        {
+            for (int i = _activePopups.Count - 1; i >= 0; i--)
+            {
+                if (_activePopups[i] != null)
+                {
+                    _activePopups[i].ReturnToPool();
+                }
+            }
+            _activePopups.Clear();
+        }
+
+        private static FloatingTextPopup Rent()
+        {
+            while (_pool.Count > 0)
+            {
+                FloatingTextPopup cached = _pool.Dequeue();
+                if (cached != null)
+                {
+                    cached._inPool = false;
+                    cached.gameObject.SetActive(true);
+                    return cached;
+                }
+            }
 
             GameObject go = new GameObject("PopupText");
-            go.transform.position = worldPos + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), 0.65f, -1f);
-            go.transform.localScale = Vector3.one * (fontSize * 1.15f);
-
             TextMesh tm = go.AddComponent<TextMesh>();
-            tm.text = text;
             tm.fontSize = 96;
             tm.characterSize = 0.09f;
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.fontStyle = FontStyle.Bold;
-            tm.color = color;
 
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
             if (mr != null) mr.sortingOrder = 5005;
@@ -43,21 +72,56 @@ namespace GrindAndGlory
             shObj.transform.SetParent(go.transform, false);
             shObj.transform.localPosition = new Vector3(0.06f, -0.06f, 0.01f);
             TextMesh stm = shObj.AddComponent<TextMesh>();
-            stm.text = text;
             stm.fontSize = 96;
             stm.characterSize = 0.09f;
             stm.anchor = TextAnchor.MiddleCenter;
             stm.alignment = TextAlignment.Center;
             stm.fontStyle = FontStyle.Bold;
-            stm.color = new Color(0f, 0f, 0f, 0.92f);
             MeshRenderer smr = shObj.GetComponent<MeshRenderer>();
             if (smr != null) smr.sortingOrder = 5004;
 
             FloatingTextPopup pop = go.AddComponent<FloatingTextPopup>();
             pop._textMesh = tm;
             pop._shadowMesh = stm;
+            return pop;
+        }
+
+        public static void Spawn(Vector3 worldPos, string text, Color color, float fontSize = 0.14f)
+        {
+            if (!Application.isPlaying) return;
+
+            FloatingTextPopup pop = Rent();
+            pop.transform.position = worldPos + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), 0.65f, -1f);
+            pop.transform.localScale = Vector3.one * (fontSize * 1.15f);
+
+            pop._textMesh.text = text;
+            pop._textMesh.color = color;
+            pop._shadowMesh.text = text;
+            pop._shadowMesh.color = new Color(0f, 0f, 0f, 0.92f);
             pop._baseColor = color;
+            pop._lifetime = 0.78f;
+            pop._timer = 0f;
             pop._velocity = new Vector3(UnityEngine.Random.Range(-0.35f, 0.35f), 1.65f, 0f);
+            _activePopups.Add(pop);
+        }
+
+        private void ReturnToPool()
+        {
+            if (_inPool) return;
+            _activePopups.Remove(this);
+            if (_pool.Count >= MaxPoolSize)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            _inPool = true;
+            gameObject.SetActive(false);
+            _pool.Enqueue(this);
+        }
+
+        private void OnDestroy()
+        {
+            _activePopups.Remove(this);
         }
 
         private void Update()
@@ -78,7 +142,7 @@ namespace GrindAndGlory
 
             if (_timer >= _lifetime)
             {
-                Destroy(gameObject);
+                ReturnToPool();
             }
         }
     }

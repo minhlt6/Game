@@ -66,7 +66,7 @@ namespace GrindAndGlory.Editor
                    $"- 6 Tile Assets & 1 Tile Palette tại Assets/Palettes/GrindAndGlory_TerrainPalette.prefab\n" +
                    $"- {heroPrefabs.Count} Hero Prefabs, {monsterPrefabs.Count} Monster/Boss Prefabs, 4 Drop Prefabs, {propPrefabs.Count} Obstacle Prefabs\n" +
                    $"- 3 Stage Map Prefabs (Grid + Tilemap + Vật cản kéo thả) & 1 UI Canvas Prefab\n" +
-                   $"- Đã lưu MainMenuScene.unity & GameplayScene.unity dạng Kéo Thả trực quan!";
+                   $"- Đã lưu 4 Scene độc lập: MainMenuScene (không có nền màn chơi) & 3 Scene riêng Stage1_ForestScene, Stage2_CastleScene, Stage3_HellGateScene!";
         }
 
         private static void EnsureFolders()
@@ -151,7 +151,8 @@ namespace GrindAndGlory.Editor
                 }
             }
 
-            // Drop item sprites
+            // Drop item sprites & UI white pixel (8x8 @ 8 PPU = đúng 1.0 x 1.0 world unit cho thanh máu Quái & Hero!)
+            SetSpriteImporterSettings("Assets/Resources/Sprites/ui_white.png", 8f, new Vector2(0.5f, 0.5f), FilterMode.Point);
             SetSpriteImporterSettings("Assets/Resources/Sprites/item_energy_capsules.png", 96f, new Vector2(0.5f, 0.5f), FilterMode.Trilinear);
             SetSpriteImporterSettings("Assets/Resources/Sprites/item_redball.png", 32f, new Vector2(0.5f, 0.5f), FilterMode.Trilinear);
             SetSpriteImporterSettings("Assets/Resources/Sprites/item_egg.png", 84f, new Vector2(0.5f, 0.5f), FilterMode.Trilinear);
@@ -281,8 +282,18 @@ namespace GrindAndGlory.Editor
 
             // 5. Stages
             string[] stageSlug = { "", "Forest", "Castle", "HellGate" };
+            float[] initSpawns = { 0f, 1.35f, 1.25f, 1.15f };
+            float[] minSpawns = { 0f, 0.58f, 0.52f, 0.48f };
+            int[] baseMaxs = { 0, 12, 14, 15 };
+            int[] peakMaxs = { 0, 31, 36, 41 };
             foreach (var s in GameDatabase.Stages)
             {
+                if (s.InitialSpawnInterval <= 0.05f) s.InitialSpawnInterval = initSpawns[Mathf.Clamp(s.StageNumber, 1, 3)];
+                if (s.MinSpawnInterval <= 0.05f) s.MinSpawnInterval = minSpawns[Mathf.Clamp(s.StageNumber, 1, 3)];
+                if (s.BaseMaxRegularEnemies <= 0) s.BaseMaxRegularEnemies = baseMaxs[Mathf.Clamp(s.StageNumber, 1, 3)];
+                if (s.PeakMaxRegularEnemies <= 0) s.PeakMaxRegularEnemies = peakMaxs[Mathf.Clamp(s.StageNumber, 1, 3)];
+                if (s.SpawnRampDurationSeconds <= 10f) s.SpawnRampDurationSeconds = 180f;
+
                 string path = $"Assets/Data/Stages/Stage_{s.StageNumber}_{stageSlug[s.StageNumber]}.asset";
                 StageDataAsset asset = CreateOrUpdateSO<StageDataAsset>(path);
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(s), asset.Data);
@@ -492,6 +503,25 @@ namespace GrindAndGlory.Editor
                 fsr.sprite = whiteSp;
                 fsr.color = new Color(0.2f, 0.95f, 0.35f, 1f);
                 fsr.sortingOrder = 2501;
+
+                // Child 1b: Thanh hồi chiêu Dash mảnh dưới thanh máu
+                GameObject dashRoot = new GameObject("DashBar");
+                dashRoot.transform.SetParent(hpRoot.transform, false);
+                dashRoot.transform.localPosition = new Vector3(0f, -0.105f, 0f);
+                GameObject dbg = new GameObject("DashBG");
+                dbg.transform.SetParent(dashRoot.transform, false);
+                dbg.transform.localScale = new Vector3(1.1f, 0.065f, 1f);
+                SpriteRenderer dbgsr = dbg.AddComponent<SpriteRenderer>();
+                dbgsr.sprite = whiteSp;
+                dbgsr.color = new Color(0.05f, 0.08f, 0.14f, 0.85f);
+                dbgsr.sortingOrder = 2500;
+                GameObject dfill = new GameObject("DashFill");
+                dfill.transform.SetParent(dashRoot.transform, false);
+                dfill.transform.localScale = new Vector3(1.06f, 0.042f, 1f);
+                SpriteRenderer dfsr = dfill.AddComponent<SpriteRenderer>();
+                dfsr.sprite = whiteSp;
+                dfsr.color = new Color(0.25f, 0.92f, 1f, 1f);
+                dfsr.sortingOrder = 2501;
 
                 // Child 2: Preview Held Starting Weapon
                 GameObject weaponMount = new GameObject("MountedWeaponsRoot");
@@ -737,89 +767,156 @@ namespace GrindAndGlory.Editor
             GameObject[] stageMapPrefabs,
             Dictionary<HeroId, GameObject> heroPrefabs)
         {
-            string[] scenePaths =
+            // 1. Dọn sạch các Scene trùng lặp / dùng chung cũ để không còn nhầm lẫn!
+            string[] obsoleteScenes =
             {
-                "Assets/Scenes/MainMenuScene.unity",
                 "Assets/Scenes/GameplayScene.unity",
-                "Assets/Scenes/SampleScene.unity",
-                "Assets/Scenes/GrindAndGlory.unity"
+                "Assets/Scenes/GrindAndGlory.unity",
+                "Assets/Scenes/SampleScene.unity"
             };
-
-            foreach (string scenePath in scenePaths)
+            foreach (string oldScene in obsoleteScenes)
             {
-                bool isGameplay = scenePath.IndexOf("GameplayScene", StringComparison.OrdinalIgnoreCase) >= 0;
-                Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-                // 1. Main Camera
-                GameObject camObj = new GameObject("Main Camera");
-                camObj.tag = "MainCamera";
-                Camera cam = camObj.AddComponent<Camera>();
-                cam.orthographic = true;
-                cam.orthographicSize = 8.2f;
-                cam.backgroundColor = new Color(0.07f, 0.08f, 0.11f, 1f);
-                cam.clearFlags = CameraClearFlags.SolidColor;
-                camObj.transform.position = new Vector3(0f, 0f, -10f);
-                camObj.AddComponent<AudioListener>();
-
-                // 2. EventSystem
-                GameObject esObj = new GameObject("EventSystem");
-                esObj.AddComponent<EventSystem>();
-#if ENABLE_INPUT_SYSTEM
-                esObj.AddComponent<InputSystemUIInputModule>();
-#else
-                esObj.AddComponent<StandaloneInputModule>();
-#endif
-
-                // 3. Stage 1 Map Prefab Instance (Grid + Tilemap + 20 Vật cản kéo thả trực tiếp trên Scene!)
-                GameObject mapInst = (GameObject)PrefabUtility.InstantiatePrefab(stageMapPrefabs[0]);
-                mapInst.name = "Stage_1_MapEnvironment";
-                mapInst.transform.position = Vector3.zero;
-                Transform spawnPt = mapInst.transform.Find("PlayerSpawnPoint");
-
-                // 4. Trong GameplayScene: Đặt sẵn Nhân vật Hero_Mercy Prefab ngay tại (0, 0) để thấy và kéo thả trực tiếp!
-                if (isGameplay && heroPrefabs.TryGetValue(HeroId.Mercy, out GameObject mercyPrefab))
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(oldScene) != null || File.Exists(Path.Combine(Application.dataPath, "..", oldScene)))
                 {
-                    GameObject playerInst = (GameObject)PrefabUtility.InstantiatePrefab(mercyPrefab);
-                    playerInst.name = "Player_Mercy";
-                    playerInst.transform.position = spawnPt != null ? spawnPt.position : Vector3.zero;
+                    AssetDatabase.DeleteAsset(oldScene);
                 }
-
-                // 5. GrindAndGlory_GameSystem (Gắn đầy đủ tham chiếu [SerializeField] trên Inspector!)
-                GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
-                AudioManager audioMgr = sysObj.AddComponent<AudioManager>();
-                MapEnvironmentBuilder mapBuilder = sysObj.AddComponent<MapEnvironmentBuilder>();
-                mapBuilder.SetStageMapPrefabs(stageMapPrefabs);
-                mapBuilder.BindSceneMapInstance(mapInst, 1, spawnPt);
-
-                GrindAndGloryUI uiComp = sysObj.AddComponent<GrindAndGloryUI>();
-                GrindAndGloryManager mgr = sysObj.AddComponent<GrindAndGloryManager>();
-
-                GameFlowState initialState = isGameplay ? GameFlowState.Playing : GameFlowState.MainMenu;
-                mgr.SetInspectorReferences(masterDb, cam, audioMgr, mapBuilder, uiComp, initialState, HeroId.Mercy, 1);
-
-                // Sinh Canvas_GrindAndGloryUI tĩnh ngay trên Scene & nối toàn bộ [SerializeField] vào GrindAndGloryUI!
-                uiComp.InitializeUI(mgr, forceRebuildHierarchy: true);
-                uiComp.SetEditorActivePanel(initialState);
-
-                EditorUtility.SetDirty(sysObj);
-                EditorUtility.SetDirty(uiComp);
-                EditorUtility.SetDirty(mgr);
-                EditorUtility.SetDirty(mapBuilder);
-
-                EditorSceneManager.SaveScene(scene, scenePath);
             }
+
+            // 2. Dựng MainMenuScene.unity (Sạch tuyệt đối: KHÔNG nền bản đồ màn chơi, KHÔNG MapEnvironment, KHÔNG Player!)
+            BuildMainMenuOnlyScene(masterDb, "Assets/Scenes/MainMenuScene.unity");
+
+            // 3. Dựng 3 Stage Scene độc lập hoàn toàn (mỗi màn 1 bản đồ Tilemap, vật cản, màu nền & nhân vật đại diện riêng!)
+            BuildDedicatedStageScene(masterDb, stageMapPrefabs, heroPrefabs, 1, HeroId.Mercy,
+                new Color(0.06f, 0.11f, 0.07f, 1f), "Assets/Scenes/Stage1_ForestScene.unity");
+            BuildDedicatedStageScene(masterDb, stageMapPrefabs, heroPrefabs, 2, HeroId.Inirius,
+                new Color(0.07f, 0.06f, 0.12f, 1f), "Assets/Scenes/Stage2_CastleScene.unity");
+            BuildDedicatedStageScene(masterDb, stageMapPrefabs, heroPrefabs, 3, HeroId.Eni,
+                new Color(0.13f, 0.05f, 0.05f, 1f), "Assets/Scenes/Stage3_HellGateScene.unity");
 
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene("Assets/Scenes/MainMenuScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/GameplayScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/GrindAndGlory.unity", true)
+                new EditorBuildSettingsScene("Assets/Scenes/Stage1_ForestScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/Stage2_CastleScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/Stage3_HellGateScene.unity", true)
             };
 
-            // Mở sẵn GameplayScene để người dùng nhìn thấy ngay Bản đồ Tilemap, Cây cối, Nhân vật & HUD trên Scene View!
-            EditorSceneManager.OpenScene("Assets/Scenes/GameplayScene.unity");
+            // Mở sẵn MainMenuScene (Scene 0 của game) sau khi tạo xong!
+            EditorSceneManager.OpenScene("Assets/Scenes/MainMenuScene.unity");
             AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildMainMenuOnlyScene(GameDatabaseAsset masterDb, string scenePath)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // 1. Main Camera (Nền tối đồng nhất, KHÔNG có map hay đối tượng màn chơi nào phía sau)
+            GameObject camObj = new GameObject("Main Camera");
+            camObj.tag = "MainCamera";
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5.4f;
+            cam.backgroundColor = new Color(0.025f, 0.04f, 0.075f, 1f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            camObj.transform.position = new Vector3(0f, 0f, -10f);
+            camObj.AddComponent<AudioListener>();
+
+            // 2. EventSystem
+            GameObject esObj = new GameObject("EventSystem");
+            esObj.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            esObj.AddComponent<InputSystemUIInputModule>();
+#else
+            esObj.AddComponent<StandaloneInputModule>();
+#endif
+
+            // 3. GrindAndGlory_GameSystem (chỉ AudioManager + UI + Manager — KHÔNG gắn MapEnvironmentBuilder!)
+            GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
+            AudioManager audioMgr = sysObj.AddComponent<AudioManager>();
+            GrindAndGloryUI uiComp = sysObj.AddComponent<GrindAndGloryUI>();
+            GrindAndGloryManager mgr = sysObj.AddComponent<GrindAndGloryManager>();
+
+            mgr.SetInspectorReferences(masterDb, cam, audioMgr, null, uiComp, GameFlowState.MainMenu, HeroId.Mercy, 1);
+
+            // Chỉ tạo 3 Panel Menu (MainMenuPanel, PreGameSetupPanel, MerchantShopPanel) + EventBanner
+            uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.MenuOnly);
+            uiComp.SetEditorActivePanel(GameFlowState.MainMenu);
+
+            EditorUtility.SetDirty(sysObj);
+            EditorUtility.SetDirty(uiComp);
+            EditorUtility.SetDirty(mgr);
+
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        private static void BuildDedicatedStageScene(
+            GameDatabaseAsset masterDb,
+            GameObject[] stageMapPrefabs,
+            Dictionary<HeroId, GameObject> heroPrefabs,
+            int stageNumber,
+            HeroId defaultHero,
+            Color cameraBgColor,
+            string scenePath)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // 1. Main Camera riêng theo tông màu của từng màn chơi
+            GameObject camObj = new GameObject("Main Camera");
+            camObj.tag = "MainCamera";
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 8.2f;
+            cam.backgroundColor = cameraBgColor;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            camObj.transform.position = new Vector3(0f, 0f, -10f);
+            camObj.AddComponent<AudioListener>();
+
+            // 2. EventSystem
+            GameObject esObj = new GameObject("EventSystem");
+            esObj.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            esObj.AddComponent<InputSystemUIInputModule>();
+#else
+            esObj.AddComponent<StandaloneInputModule>();
+#endif
+
+            // 3. Bản đồ Prefab riêng của đúng Stage này (Grid + Tilemap + 20 SceneObstacle kéo thả độc lập)
+            int idx = Mathf.Clamp(stageNumber - 1, 0, stageMapPrefabs.Length - 1);
+            GameObject mapInst = (GameObject)PrefabUtility.InstantiatePrefab(stageMapPrefabs[idx]);
+            mapInst.name = $"Stage_{stageNumber}_MapEnvironment";
+            mapInst.transform.position = Vector3.zero;
+            Transform spawnPt = mapInst.transform.Find("PlayerSpawnPoint");
+
+            // 4. Đặt sẵn Hero Prefab tại PlayerSpawnPoint để dễ chỉnh sửa & bấm Play test ngay trên từng Stage!
+            if (heroPrefabs.TryGetValue(defaultHero, out GameObject heroPrefab))
+            {
+                GameObject playerInst = (GameObject)PrefabUtility.InstantiatePrefab(heroPrefab);
+                playerInst.name = $"Player_{defaultHero}";
+                playerInst.transform.position = spawnPt != null ? spawnPt.position : Vector3.zero;
+            }
+
+            // 5. GrindAndGlory_GameSystem riêng của Stage này
+            GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
+            AudioManager audioMgr = sysObj.AddComponent<AudioManager>();
+            MapEnvironmentBuilder mapBuilder = sysObj.AddComponent<MapEnvironmentBuilder>();
+            mapBuilder.SetStageMapPrefabs(stageMapPrefabs);
+            mapBuilder.BindSceneMapInstance(mapInst, stageNumber, spawnPt);
+
+            GrindAndGloryUI uiComp = sysObj.AddComponent<GrindAndGloryUI>();
+            GrindAndGloryManager mgr = sysObj.AddComponent<GrindAndGloryManager>();
+
+            mgr.SetInspectorReferences(masterDb, cam, audioMgr, mapBuilder, uiComp, GameFlowState.Playing, defaultHero, stageNumber);
+
+            // Chỉ tạo 5 Panel chiến đấu (HUD, LevelUp, Pause, Victory, Defeat) + EventBanner — không lẫn UI Menu!
+            uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.GameplayOnly);
+            uiComp.SetEditorActivePanel(GameFlowState.Playing);
+
+            EditorUtility.SetDirty(sysObj);
+            EditorUtility.SetDirty(uiComp);
+            EditorUtility.SetDirty(mgr);
+            EditorUtility.SetDirty(mapBuilder);
+
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
     }
 }

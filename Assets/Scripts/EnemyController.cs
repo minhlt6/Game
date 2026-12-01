@@ -198,7 +198,7 @@ namespace GrindAndGlory
                 if (_burnTickTimer <= 0f)
                 {
                     _burnTickTimer = 0.5f;
-                    TakeWeaponDamage(Mathf.Max(2f, _burnDps * 0.5f), false);
+                    TakeWeaponDamage(Mathf.Max(2f, _burnDps * 0.5f), false, "burn", allowCrit: false);
                     if (IsDead) return;
                 }
                 if (_burnTimer <= 0f)
@@ -437,14 +437,22 @@ namespace GrindAndGlory
             _knockbackVel += impulse * resist;
         }
 
-        public void TakeWeaponDamage(float rawWeaponDamage, bool isCritOrHeavy = false)
+        public void TakeWeaponDamage(float rawWeaponDamage, bool isCritOrHeavy = false, string sourceWeaponId = null, bool allowCrit = true)
         {
             if (IsDead) return;
 
+            bool isCritical = allowCrit && Application.isPlaying && UnityEngine.Random.value < 0.15f;
+            float critMult = isCritical ? 1.5f : 1.0f;
+
             float armorMult = Definition.Category == MonsterCategory.FinalBoss ? 0.58f :
                               (Definition.Category == MonsterCategory.MiniBoss ? 0.68f : 1.0f);
-            float finalDamage = Mathf.Max(1f, rawWeaponDamage * armorMult);
+            float finalDamage = Mathf.Max(1f, rawWeaponDamage * armorMult * critMult);
             CurrentHP -= finalDamage;
+
+            if (GrindAndGloryManager.Instance != null)
+            {
+                GrindAndGloryManager.Instance.RecordDamageDealt(sourceWeaponId, finalDamage, isCritical);
+            }
 
             if (!_isEnraged && Definition.Category != MonsterCategory.Regular && CurrentHP > 0f && CurrentHP <= MaxHP * 0.5f)
             {
@@ -453,12 +461,19 @@ namespace GrindAndGlory
                 FloatingTextPopup.Spawn(transform.position + Vector3.up * 0.4f, "BOSS CUỒNG NỘ!", new Color(1f, 0.25f, 0.25f), 0.18f);
                 if (GrindAndGloryManager.Instance != null)
                 {
+                    GrindAndGloryManager.Instance.TriggerCameraShake(0.24f, 0.24f);
                     GrindAndGloryManager.Instance.ShowBannerMessage($"CẢNH BÁO: {Definition.DisplayName} ĐÃ VÀO TRẠNG THÁI CUỒNG NỘ (<50% HP)!\nTốc độ di chuyển, sát thương và tần suất tung chiêu tăng mạnh!");
                 }
             }
 
-            Color popCol = isCritOrHeavy ? new Color(1f, 0.85f, 0.2f) : Color.white;
-            FloatingTextPopup.Spawn(transform.position, Mathf.RoundToInt(finalDamage).ToString(), popCol, isCritOrHeavy ? 0.16f : 0.13f);
+            Color popCol = isCritical
+                ? new Color(1f, 0.90f, 0.15f)
+                : (isCritOrHeavy ? new Color(1f, 0.78f, 0.35f) : Color.white);
+            string popText = isCritical
+                ? $"{Mathf.RoundToInt(finalDamage)}!"
+                : Mathf.RoundToInt(finalDamage).ToString();
+            float popSize = isCritical ? 0.19f : (isCritOrHeavy ? 0.16f : 0.13f);
+            FloatingTextPopup.Spawn(transform.position, popText, popCol, popSize);
 
             if (_hpBarFill != null)
             {

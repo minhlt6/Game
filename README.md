@@ -146,10 +146,10 @@ Game/
 │   │   ├── Maps/                          # Gạch nền bản đồ và chướng ngại vật tự nhiên của 3 Màn chơi
 │   │   └── Audio/                         # 5 bản nhạc nền (BGM) và 16 hiệu ứng âm thanh chiến đấu (SFX)
 │   └── Scenes/
-│       ├── MainMenuScene.unity            # Scene Menu chính, Chọn Anh hùng / Màn chơi & Cửa hàng Thương gia
-│       ├── GameplayScene.unity            # Scene Đấu trường Chiến đấu (có sẵn Grid Tilemap, Vật cản, Hero & Canvas UI)
-│       ├── SampleScene.unity              # Scene tương thích mặc định
-│       └── GrindAndGlory.unity            # Scene dự phòng chuẩn hóa
+│       ├── MainMenuScene.unity            # Scene Menu chính, Chọn Tướng / Màn chơi & Cửa hàng (không có nền màn chơi)
+│       ├── Stage1_ForestScene.unity       # Scene riêng Màn 1: Khu Rừng Astral (Tilemap, Vật cản rừng, Mercy & HUD)
+│       ├── Stage2_CastleScene.unity       # Scene riêng Màn 2: Lâu Đài Bóng Tối (Tilemap, Vật cản lâu đài, Inirius & HUD)
+│       └── Stage3_HellGateScene.unity     # Scene riêng Màn 3: Cổng Địa Ngục (Tilemap, Vật cản dung nham, Eni & HUD)
 ├── ProjectSettings/                       # Cấu hình dự án Unity 6 (URP 2D)
 └── Packages/                              # Cấu hình gói thư viện Unity
 ```
@@ -161,9 +161,9 @@ Game/
 1. **Mở Dự án**:
    - Mở **Unity Hub** $\rightarrow$ bấm **Add** $\rightarrow$ chọn thư mục gốc của dự án `Game` $\rightarrow$ mở bằng phiên bản **Unity `6000.6.2f1`** (hoặc Unity 6 LTS tương đương).
 2. **Thiết kế Kéo Thả Trực quan (Drag & Drop Workflow)**:
-   - **Vẽ Bản đồ bằng Cọ Tilemap**: Mở `Assets/Scenes/GameplayScene.unity`, vào menu **`Window` $\rightarrow$ `2D` $\rightarrow$ `Tile Palette`**, chọn bảng màu `GrindAndGlory_TerrainPalette` để tô/xóa gạch nền (`Tilemap_Ground`) hoặc đường mòn (`Tilemap_Path`).
-   - **Kéo thả Cây cối / Đá tảng / Chướng ngại vật**: Mở thư mục `Assets/Prefabs/Obstacles/`, kéo bất kỳ `Prop_*.prefab` nào thả vào `ObstaclesContainer` trên Scene View (hoặc dùng `Ctrl+D` nhân bản, phím `W` di chuyển, `Delete` xóa). Vật cản tự động tính thứ tự che khuất trước/sau nhân vật (`Y-Sorting`) và vòng va chạm xanh lá!
-   - **Kéo thả Quái vật / Boss / Vật phẩm để Test**: Mở `Assets/Prefabs/Monsters/` hoặc `Assets/Prefabs/Drops/`, kéo thả thẳng `Mob_*.prefab` / `Boss_*.prefab` vào `GameplayScene` rồi bấm **Play (▶)** — game giữ nguyên vị trí quái bạn vừa đặt!
+   - **Vẽ Bản đồ bằng Cọ Tilemap**: Mở từng Scene màn chơi riêng (`Stage1_ForestScene`, `Stage2_CastleScene`, hoặc `Stage3_HellGateScene`), vào menu **`Window` $\rightarrow$ `2D` $\rightarrow$ `Tile Palette`**, chọn bảng màu `GrindAndGlory_TerrainPalette` để tô/xóa gạch nền (`Tilemap_Ground`) hoặc đường mòn (`Tilemap_Path`).
+   - **Kéo thả Cây cối / Đá tảng / Chướng ngại vật**: Mở thư mục `Assets/Prefabs/Obstacles/`, kéo bất kỳ `Prop_*.prefab` nào thả vào `ObstaclesContainer` trên từng Stage Scene (hoặc dùng `Ctrl+D` nhân bản, phím `W` di chuyển, `Delete` xóa). Vật cản tự động tính thứ tự che khuất trước/sau nhân vật (`Y-Sorting`) và vòng va chạm xanh lá!
+   - **Kéo thả Quái vật / Boss / Vật phẩm để Test**: Mở `Assets/Prefabs/Monsters/` hoặc `Assets/Prefabs/Drops/`, kéo thả thẳng `Mob_*.prefab` / `Boss_*.prefab` vào `Stage1_ForestScene` / `Stage2_CastleScene` / `Stage3_HellGateScene` rồi bấm **Play (▶)** — game giữ nguyên vị trí quái bạn vừa đặt!
    - **Chỉnh sửa Giao diện UI**: Mở `Canvas_GrindAndGloryUI` trong cửa sổ **Hierarchy**, bật/tắt từng `Panel_*` (hoặc chọn `GrindAndGlory_GameSystem` bấm các nút xem trước trên **Inspector**) để kéo thả vị trí Nút bấm, Thanh máu, Cỡ chữ, Màu sắc.
    - **Chỉnh sửa Chỉ số Cân bằng Game**: Click vào các file `.asset` trong `Assets/Data/Heroes`, `Weapons`, `Monsters`, `Stages` để đổi trực tiếp Máu, Sát thương, Tốc chạy, Hồi chiêu ngay trên **Inspector** mà không cần sửa code.
 3. **Thiết lập khung hình Game sắc nét nhất**:

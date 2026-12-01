@@ -34,3 +34,8 @@ MonoBehaviour:
     - vampire_bat
     - gargoyle
     AmbientTint: {r: 0.82, g: 0.88, b: 0.98, a: 1}
+    InitialSpawnInterval: 1.25
+    MinSpawnInterval: 0.52
+    BaseMaxRegularEnemies: 14
+    PeakMaxRegularEnemies: 36
+    SpawnRampDurationSeconds: 180

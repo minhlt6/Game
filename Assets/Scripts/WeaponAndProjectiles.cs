@@ -5,7 +5,12 @@ namespace GrindAndGlory
 {
     public class CombatProjectile : MonoBehaviour
     {
+        private const int MaxPoolSize = 120;
+        private static readonly Queue<CombatProjectile> _pool = new Queue<CombatProjectile>();
+        public static readonly List<CombatProjectile> ActiveProjectiles = new List<CombatProjectile>();
+
         public bool IsEnemyProjectile;
+        public string SourceWeaponId;
         public Vector2 Velocity;
         public float GravityY;
         public float SpinSpeed;
@@ -21,8 +26,102 @@ namespace GrindAndGlory
         public float VortexTickTimer;
         public Transform SecondarySwirlLayer;
 
+        private SpriteRenderer _sr;
+        private SpriteRenderer _innerSr;
         private float _age;
+        private bool _inPool;
         private readonly HashSet<EnemyController> _hitEnemies = new HashSet<EnemyController>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ClearPool()
+        {
+            _pool.Clear();
+            ActiveProjectiles.Clear();
+        }
+
+        public static void ReturnAllActiveToPool()
+        {
+            for (int i = ActiveProjectiles.Count - 1; i >= 0; i--)
+            {
+                if (ActiveProjectiles[i] != null)
+                {
+                    ActiveProjectiles[i].ReturnToPool();
+                }
+            }
+            ActiveProjectiles.Clear();
+        }
+
+        private static CombatProjectile Rent(string objName)
+        {
+            CombatProjectile proj = null;
+            while (_pool.Count > 0)
+            {
+                CombatProjectile cached = _pool.Dequeue();
+                if (cached != null)
+                {
+                    proj = cached;
+                    proj._inPool = false;
+                    proj.gameObject.name = objName;
+                    proj.gameObject.SetActive(true);
+                    break;
+                }
+            }
+
+            if (proj == null)
+            {
+                GameObject go = new GameObject(objName);
+                SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+                proj = go.AddComponent<CombatProjectile>();
+                proj._sr = sr;
+            }
+
+            proj._age = 0f;
+            proj._hitEnemies.Clear();
+            proj.IsEnemyProjectile = false;
+            proj.SourceWeaponId = "";
+            proj.Velocity = Vector2.zero;
+            proj.GravityY = 0f;
+            proj.SpinSpeed = 0f;
+            proj.Damage = 0f;
+            proj.HitRadius = 0.58f;
+            proj.Lifetime = 2.5f;
+            proj.PierceCount = 1;
+            proj.SlowPercent = 0f;
+            proj.SlowDuration = 0f;
+            proj.AppliesBurnEffect = false;
+            proj.AppliesBleedEffect = false;
+            proj.IsTornadoVortex = false;
+            proj.VortexTickTimer = 0f;
+            proj._sr.color = Color.white;
+            if (proj.SecondarySwirlLayer != null)
+            {
+                proj.SecondarySwirlLayer.gameObject.SetActive(false);
+            }
+
+            ActiveProjectiles.Add(proj);
+            return proj;
+        }
+
+        public void ReturnToPool()
+        {
+            if (_inPool) return;
+            ActiveProjectiles.Remove(this);
+            _hitEnemies.Clear();
+            if (_pool.Count >= MaxPoolSize || !Application.isPlaying)
+            {
+                if (Application.isPlaying) Destroy(gameObject);
+                else DestroyImmediate(gameObject);
+                return;
+            }
+            _inPool = true;
+            gameObject.SetActive(false);
+            _pool.Enqueue(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveProjectiles.Remove(this);
+        }
 
         public static void SpawnPlayerLinearProjectile(
             Vector2 startPos,
@@ -35,20 +134,21 @@ namespace GrindAndGlory
             float spinSpeed = 0f,
             float scale = 1.05f,
             string animFolder = "",
-            bool appliesBurn = false)
+            bool appliesBurn = false,
+            string sourceWeaponId = "")
         {
-            GameObject go = new GameObject("PlayerProjectile");
-            go.transform.position = new Vector3(startPos.x, startPos.y, 0f);
-            go.transform.localScale = Vector3.one * scale;
+            CombatProjectile proj = Rent("PlayerProjectile");
+            proj.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+            proj.transform.localScale = Vector3.one * scale;
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            proj.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite(spritePath, 48f);
-            sr.sortingOrder = 1520;
+            proj._sr.sprite = ResourceCache.GetSprite(spritePath, 48f);
+            proj._sr.color = Color.white;
+            proj._sr.sortingOrder = 1520;
 
-            CombatProjectile proj = go.AddComponent<CombatProjectile>();
             proj.IsEnemyProjectile = false;
+            proj.SourceWeaponId = sourceWeaponId;
             proj.Velocity = dir.normalized * speed;
             proj.Damage = damage;
             proj.PierceCount = pierce;
@@ -62,7 +162,7 @@ namespace GrindAndGlory
         /// <summary>
         /// Bắn loạt đạn năng lượng xuyên thấu từ Súng Tiểu Liên (weapon_02_1) thay vì ném khẩu súng đi.
         /// </summary>
-        public static void SpawnSpinningAxe(Vector2 startPos, Vector2 generalDir, int index, int totalCount, float damage)
+        public static void SpawnSpinningAxe(Vector2 startPos, Vector2 generalDir, int index, int totalCount, float damage, string sourceWeaponId = "weapon_02_1")
         {
             Vector2 aimDir = generalDir.sqrMagnitude > 0.001f ? generalDir.normalized : Vector2.right;
             float baseAngle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
@@ -70,52 +170,59 @@ namespace GrindAndGlory
             float rad = (baseAngle + spreadAngle) * Mathf.Deg2Rad;
             Vector2 bulletDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
 
-            GameObject go = new GameObject("SmgPiercingBullet");
-            go.transform.position = new Vector3(startPos.x, startPos.y, 0f);
-            go.transform.localScale = Vector3.one * 1.15f;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, baseAngle + spreadAngle);
+            CombatProjectile proj = Rent("SmgPiercingBullet");
+            proj.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+            proj.transform.localScale = Vector3.one * 1.15f;
+            proj.transform.rotation = Quaternion.Euler(0f, 0f, baseAngle + spreadAngle);
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_bullet_smg", 48f);
-            sr.sortingOrder = 1550;
+            proj._sr.sprite = ResourceCache.GetSprite("Sprites/fx_bullet_smg", 48f);
+            proj._sr.color = Color.white;
+            proj._sr.sortingOrder = 1550;
 
-            CombatProjectile proj = go.AddComponent<CombatProjectile>();
             proj.IsEnemyProjectile = false;
+            proj.SourceWeaponId = sourceWeaponId;
             proj.Velocity = bulletDir * 12.8f;
             proj.GravityY = 0f;
             proj.SpinSpeed = 0f;
             proj.Damage = damage;
             proj.HitRadius = 0.65f;
-            proj.PierceCount = 5; // Đạn xuyên nhiều mục tiêu
+            proj.PierceCount = 5;
             proj.Lifetime = 1.8f;
         }
 
-        public static void SpawnHurricaneVortex(Vector2 startPos, Vector2 moveDir, float damage, float radiusScale)
+        public static void SpawnHurricaneVortex(Vector2 startPos, Vector2 moveDir, float damage, float radiusScale, string sourceWeaponId = "hurricane")
         {
-            GameObject go = new GameObject("HurricaneVortex");
-            go.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+            CombatProjectile proj = Rent("HurricaneVortex");
+            proj.transform.position = new Vector3(startPos.x, startPos.y, 0f);
             float finalScale = 1.25f * radiusScale;
-            go.transform.localScale = Vector3.one * finalScale;
+            proj.transform.localScale = Vector3.one * finalScale;
+            proj.transform.rotation = Quaternion.identity;
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_vortex", 48f);
-            sr.color = new Color(0.85f, 1f, 0.98f, 0.95f);
-            sr.sortingOrder = 1480;
+            proj._sr.sprite = ResourceCache.GetSprite("Sprites/fx_vortex", 48f);
+            proj._sr.color = new Color(0.85f, 1f, 0.98f, 0.95f);
+            proj._sr.sortingOrder = 1480;
 
-            // Inner counter-rotating core for a vivid 2-layer cyclone effect
-            GameObject inner = new GameObject("VortexInnerCore");
-            inner.transform.SetParent(go.transform, false);
-            inner.transform.localScale = Vector3.one * 0.62f;
-            SpriteRenderer isr = inner.AddComponent<SpriteRenderer>();
-            isr.sprite = ResourceCache.GetSprite("Sprites/fx_vortex", 48f);
-            isr.color = new Color(1f, 1f, 1f, 0.9f);
-            isr.sortingOrder = 1481;
+            if (proj.SecondarySwirlLayer == null)
+            {
+                GameObject inner = new GameObject("VortexInnerCore");
+                inner.transform.SetParent(proj.transform, false);
+                inner.transform.localScale = Vector3.one * 0.62f;
+                proj._innerSr = inner.AddComponent<SpriteRenderer>();
+                proj._innerSr.sprite = ResourceCache.GetSprite("Sprites/fx_vortex", 48f);
+                proj._innerSr.color = new Color(1f, 1f, 1f, 0.9f);
+                proj._innerSr.sortingOrder = 1481;
+                proj.SecondarySwirlLayer = inner.transform;
+            }
+            else
+            {
+                proj.SecondarySwirlLayer.gameObject.SetActive(true);
+                proj.SecondarySwirlLayer.localRotation = Quaternion.identity;
+            }
 
-            CombatProjectile proj = go.AddComponent<CombatProjectile>();
             proj.IsEnemyProjectile = false;
+            proj.SourceWeaponId = sourceWeaponId;
             proj.Velocity = moveDir.normalized * 3.8f;
             proj.SpinSpeed = 320f;
-            proj.SecondarySwirlLayer = inner.transform;
             proj.Damage = damage;
             proj.HitRadius = 1.55f * radiusScale;
             proj.IsTornadoVortex = true;
@@ -125,17 +232,17 @@ namespace GrindAndGlory
 
         public static void SpawnEnemyProjectile(Vector2 startPos, Vector2 dir, float monsterStrength, bool appliesBurn = false, bool appliesBleed = false)
         {
-            GameObject go = new GameObject("EnemyProjectile");
-            go.transform.position = new Vector3(startPos.x, startPos.y, 0f);
-            go.transform.localScale = Vector3.one * 0.95f;
+            CombatProjectile proj = Rent("EnemyProjectile");
+            proj.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+            proj.transform.localScale = Vector3.one * 0.95f;
+            proj.transform.rotation = Quaternion.identity;
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_proj_enemy", 48f);
-            sr.color = appliesBurn ? new Color(1f, 0.55f, 0.2f, 1f) : new Color(1f, 0.35f, 0.65f, 1f);
-            sr.sortingOrder = 1520;
+            proj._sr.sprite = ResourceCache.GetSprite("Sprites/fx_proj_enemy", 48f);
+            proj._sr.color = appliesBurn ? new Color(1f, 0.55f, 0.2f, 1f) : new Color(1f, 0.35f, 0.65f, 1f);
+            proj._sr.sortingOrder = 1520;
 
-            CombatProjectile proj = go.AddComponent<CombatProjectile>();
             proj.IsEnemyProjectile = true;
+            proj.SourceWeaponId = "";
             proj.Velocity = dir.normalized * 5.6f;
             proj.SpinSpeed = 240f;
             proj.Damage = monsterStrength;
@@ -152,6 +259,7 @@ namespace GrindAndGlory
                 ? Mathf.Clamp01(Vector2.Dot(center - start, segment) / segment.sqrMagnitude) : 0f;
             return (center - (start + segment * t)).sqrMagnitude <= radius * radius;
         }
+
         private void Update()
         {
             if (GrindAndGloryManager.Instance != null && !GrindAndGloryManager.Instance.IsGameplayActive) return;
@@ -160,7 +268,7 @@ namespace GrindAndGlory
             _age += dt;
             if (_age >= Lifetime)
             {
-                Destroy(gameObject);
+                ReturnToPool();
                 return;
             }
 
@@ -176,7 +284,7 @@ namespace GrindAndGlory
             {
                 transform.Rotate(0f, 0f, SpinSpeed * dt);
             }
-            if (SecondarySwirlLayer != null)
+            if (SecondarySwirlLayer != null && SecondarySwirlLayer.gameObject.activeSelf)
             {
                 SecondarySwirlLayer.Rotate(0f, 0f, -SpinSpeed * 1.6f * dt);
             }
@@ -191,7 +299,7 @@ namespace GrindAndGlory
                     if (SegmentHitsCircle(previousPosition, pos, (Vector2)player.transform.position + Vector2.up * 0.35f, HitRadius + 0.3f))
                     {
                         player.TakeDamageFromMonster(Damage, "Đạn Quái Vật", AppliesBurnEffect, AppliesBleedEffect);
-                        Destroy(gameObject);
+                        ReturnToPool();
                     }
                 }
                 return;
@@ -218,7 +326,7 @@ namespace GrindAndGlory
                         e.ApplyKnockback(pull * dt * 8.5f);
                         if (doDamageTick)
                         {
-                            e.TakeWeaponDamage(Damage * 0.45f, false);
+                            e.TakeWeaponDamage(Damage * 0.45f, false, SourceWeaponId);
                         }
                     }
                 }
@@ -252,11 +360,11 @@ namespace GrindAndGlory
                         CombatAoEEffect.SpawnImpactBurst(e.transform.position, "Sprites/fx_muzzle_flash", new Color(0.8f, 0.95f, 1f, 0.9f), 0.65f);
                     }
 
-                    e.TakeWeaponDamage(Damage, false);
+                    e.TakeWeaponDamage(Damage, false, SourceWeaponId);
                     PierceCount--;
                     if (PierceCount <= 0)
                     {
-                        Destroy(gameObject);
+                        ReturnToPool();
                         return;
                     }
                 }
@@ -266,76 +374,128 @@ namespace GrindAndGlory
 
     public class CombatAoEEffect : MonoBehaviour
     {
+        private const int MaxPoolSize = 90;
+        private static readonly Queue<CombatAoEEffect> _pool = new Queue<CombatAoEEffect>();
+
         private SpriteRenderer _sr;
         private float _duration = 0.28f;
         private float _timer;
         private Color _startColor;
         private Vector3 _startScale;
         private Vector3 _endScale;
+        private float _bossRadius;
+        private float _bossDamage;
+        private bool _bossBurn, _bossBleed, _bossHit;
+        private bool _inPool;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ClearPool()
+        {
+            _pool.Clear();
+        }
+
+        private static CombatAoEEffect Rent(string objName)
+        {
+            while (_pool.Count > 0)
+            {
+                CombatAoEEffect cached = _pool.Dequeue();
+                if (cached != null)
+                {
+                    cached._inPool = false;
+                    cached.gameObject.name = objName;
+                    cached._timer = 0f;
+                    cached._bossRadius = 0f;
+                    cached._bossDamage = 0f;
+                    cached._bossBurn = false;
+                    cached._bossBleed = false;
+                    cached._bossHit = false;
+                    cached.gameObject.SetActive(true);
+                    return cached;
+                }
+            }
+
+            GameObject go = new GameObject(objName);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            CombatAoEEffect fx = go.AddComponent<CombatAoEEffect>();
+            fx._sr = sr;
+            return fx;
+        }
+
+        private void ReturnToPool()
+        {
+            if (_inPool) return;
+            if (_pool.Count >= MaxPoolSize || !Application.isPlaying)
+            {
+                if (Application.isPlaying) Destroy(gameObject);
+                else DestroyImmediate(gameObject);
+                return;
+            }
+            _inPool = true;
+            gameObject.SetActive(false);
+            _pool.Enqueue(this);
+        }
 
         public static void SpawnMuzzleFlash(Vector2 muzzlePos, Vector2 aimDir, Color tint, float scale = 0.85f)
         {
-            GameObject go = new GameObject("MuzzleFlashVFX");
-            go.transform.position = new Vector3(muzzlePos.x, muzzlePos.y, 0f);
+            CombatAoEEffect fx = Rent("MuzzleFlashVFX");
+            fx.transform.position = new Vector3(muzzlePos.x, muzzlePos.y, 0f);
             float angle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            fx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_muzzle_flash", 48f);
-            sr.color = tint;
-            sr.sortingOrder = 1750;
+            fx._sr.sprite = ResourceCache.GetSprite("Sprites/fx_muzzle_flash", 48f);
+            fx._sr.color = tint;
+            fx._sr.sortingOrder = 1750;
 
-            CombatAoEEffect fx = go.AddComponent<CombatAoEEffect>();
-            fx._sr = sr;
             fx._duration = 0.11f;
             fx._startColor = tint;
             fx._startScale = Vector3.one * scale;
             fx._endScale = Vector3.one * (scale * 1.35f);
-            go.transform.localScale = fx._startScale;
+            fx.transform.localScale = fx._startScale;
         }
 
         public static void SpawnImpactBurst(Vector2 hitPos, string spritePath, Color tint, float scale = 0.75f)
         {
-            GameObject go = new GameObject("HitImpactVFX");
-            go.transform.position = new Vector3(hitPos.x, hitPos.y + 0.25f, 0f);
-            go.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));
+            CombatAoEEffect fx = Rent("HitImpactVFX");
+            fx.transform.position = new Vector3(hitPos.x, hitPos.y + 0.25f, 0f);
+            fx.transform.rotation = Quaternion.Euler(0f, 0f, UnityEngine.Random.Range(0f, 360f));
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite(spritePath, 48f);
-            sr.color = tint;
-            sr.sortingOrder = 1720;
+            fx._sr.sprite = ResourceCache.GetSprite(spritePath, 48f);
+            fx._sr.color = tint;
+            fx._sr.sortingOrder = 1720;
 
-            CombatAoEEffect fx = go.AddComponent<CombatAoEEffect>();
-            fx._sr = sr;
             fx._duration = 0.18f;
             fx._startColor = tint;
             fx._startScale = Vector3.one * (scale * 0.65f);
             fx._endScale = Vector3.one * (scale * 1.25f);
-            go.transform.localScale = fx._startScale;
+            fx.transform.localScale = fx._startScale;
         }
 
-        public static void SpawnSlashArc(Vector2 origin, Vector2 facingDir, float range, float damage, bool isHeavyCleave, float knockbackStrength)
+        public static void SpawnSlashArc(Vector2 origin, Vector2 facingDir, float range, float damage, bool isHeavyCleave, float knockbackStrength, string sourceWeaponId = "")
         {
-            GameObject go = new GameObject(isHeavyCleave ? "HeavyCleaveSlash" : "LightSwordSlash");
+            CombatAoEEffect fx = Rent(isHeavyCleave ? "HeavyCleaveSlash" : "LightSwordSlash");
             Vector2 dir = facingDir.sqrMagnitude > 0.001f ? facingDir.normalized : Vector2.right;
-            go.transform.position = new Vector3(origin.x + dir.x * (range * 0.38f), origin.y + dir.y * (range * 0.38f) + 0.2f, 0f);
+            fx.transform.position = new Vector3(origin.x + dir.x * (range * 0.38f), origin.y + dir.y * (range * 0.38f) + 0.2f, 0f);
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            fx.transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite(isHeavyCleave ? "Sprites/fx_slash_heavy" : "Sprites/fx_slash_light", 48f);
-            sr.sortingOrder = 1650;
+            fx._sr.sprite = ResourceCache.GetSprite(isHeavyCleave ? "Sprites/fx_slash_heavy" : "Sprites/fx_slash_light", 48f);
+            fx._sr.color = Color.white;
+            fx._sr.sortingOrder = 1650;
 
-            CombatAoEEffect fx = go.AddComponent<CombatAoEEffect>();
-            fx._sr = sr;
             fx._duration = isHeavyCleave ? 0.34f : 0.24f;
             fx._startColor = Color.white;
             float baseScale = range * (isHeavyCleave ? 0.95f : 0.85f);
             fx._startScale = Vector3.one * (baseScale * 0.75f);
             fx._endScale = Vector3.one * (baseScale * 1.18f);
-            go.transform.localScale = fx._startScale;
+            fx.transform.localScale = fx._startScale;
 
-            // Hit all enemies in front arc
+            if (isHeavyCleave && GrindAndGloryManager.Instance != null)
+            {
+                GrindAndGloryManager.Instance.TriggerCameraShake(0.16f, 0.16f);
+            }
+
+            string resolvedWeapon = string.IsNullOrEmpty(sourceWeaponId) ? (isHeavyCleave ? "weapon_08" : "weapon_00") : sourceWeaponId;
+
             var enemies = EnemyController.ActiveEnemies;
             for (int i = enemies.Count - 1; i >= 0; i--)
             {
@@ -354,44 +514,42 @@ namespace GrindAndGlory
                         {
                             e.ApplyKnockback((toEnemy / dist) * knockbackStrength);
                         }
-                        e.TakeWeaponDamage(damage, isHeavyCleave);
+                        e.TakeWeaponDamage(damage, isHeavyCleave, resolvedWeapon);
                     }
                 }
             }
         }
 
-        public static void SpawnThunderboltStrike(Vector2 targetPos, float damage)
+        public static void SpawnThunderboltStrike(Vector2 targetPos, float damage, string sourceWeaponId = "thunderbolt")
         {
-            // 1. Tall Lightning Bolt from the Sky
-            GameObject bolt = new GameObject("ThunderboltStrike");
-            bolt.transform.position = new Vector3(targetPos.x, targetPos.y + 1.05f, 0f);
-
-            SpriteRenderer sr = bolt.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_lightning_bolt", 48f);
-            sr.sortingOrder = 1820;
-
-            CombatAoEEffect fx = bolt.AddComponent<CombatAoEEffect>();
-            fx._sr = sr;
+            CombatAoEEffect fx = Rent("ThunderboltStrike");
+            fx.transform.position = new Vector3(targetPos.x, targetPos.y + 1.05f, 0f);
+            fx.transform.rotation = Quaternion.identity;
+            fx._sr.sprite = ResourceCache.GetSprite("Sprites/fx_lightning_bolt", 48f);
+            fx._sr.color = Color.white;
+            fx._sr.sortingOrder = 1820;
             fx._duration = 0.36f;
             fx._startColor = Color.white;
             fx._startScale = new Vector3(1.35f, 1.45f, 1f);
             fx._endScale = new Vector3(0.75f, 1.45f, 1f);
-            bolt.transform.localScale = fx._startScale;
+            fx.transform.localScale = fx._startScale;
 
-            // 2. Expanding Electric Shockwave Ring on the Ground
-            GameObject ring = new GameObject("ThunderboltGroundRing");
-            ring.transform.position = new Vector3(targetPos.x, targetPos.y + 0.1f, 0f);
-            SpriteRenderer rsr = ring.AddComponent<SpriteRenderer>();
-            rsr.sprite = ResourceCache.GetSprite("Sprites/fx_thunder_ring", 48f);
-            rsr.sortingOrder = 1810;
-
-            CombatAoEEffect rfx = ring.AddComponent<CombatAoEEffect>();
-            rfx._sr = rsr;
+            CombatAoEEffect rfx = Rent("ThunderboltGroundRing");
+            rfx.transform.position = new Vector3(targetPos.x, targetPos.y + 0.1f, 0f);
+            rfx.transform.rotation = Quaternion.identity;
+            rfx._sr.sprite = ResourceCache.GetSprite("Sprites/fx_thunder_ring", 48f);
+            rfx._sr.color = new Color(0.8f, 0.95f, 1f, 1f);
+            rfx._sr.sortingOrder = 1810;
             rfx._duration = 0.36f;
             rfx._startColor = new Color(0.8f, 0.95f, 1f, 1f);
             rfx._startScale = Vector3.one * 0.55f;
             rfx._endScale = Vector3.one * 1.45f;
-            ring.transform.localScale = rfx._startScale;
+            rfx.transform.localScale = rfx._startScale;
+
+            if (GrindAndGloryManager.Instance != null)
+            {
+                GrindAndGloryManager.Instance.TriggerCameraShake(0.13f, 0.14f);
+            }
 
             var enemies = EnemyController.ActiveEnemies;
             for (int i = enemies.Count - 1; i >= 0; i--)
@@ -401,37 +559,37 @@ namespace GrindAndGlory
                 if (e == null || e.IsDead) continue;
                 if (Vector2.Distance(targetPos, e.transform.position) <= 1.55f)
                 {
-                    e.TakeWeaponDamage(damage, true);
+                    e.TakeWeaponDamage(damage, true, sourceWeaponId);
                 }
             }
         }
 
         public static void SpawnBossShockwave(Vector2 center, float radius, float monsterStrength, bool appliesBurn = false, bool appliesBleed = false)
         {
-            GameObject go = new GameObject("BossShockwave");
-            go.transform.position = new Vector3(center.x, center.y, 0f);
+            CombatAoEEffect fx = Rent("BossShockwave");
+            fx.transform.position = new Vector3(center.x, center.y, 0f);
+            fx.transform.rotation = Quaternion.identity;
+            fx._sr.sprite = ResourceCache.GetSprite("Sprites/fx_boss_aoe", 48f);
+            fx._sr.color = Color.white;
+            fx._sr.sortingOrder = -400;
 
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ResourceCache.GetSprite("Sprites/fx_boss_aoe", 48f);
-            sr.sortingOrder = -400; // Above ground (-10000), below entities (300..700)
-
-            CombatAoEEffect fx = go.AddComponent<CombatAoEEffect>();
-            fx._sr = sr;
             fx._duration = 0.45f;
             fx._startColor = Color.white;
             fx._startScale = Vector3.one * (radius * 0.4f);
             fx._endScale = Vector3.one * radius;
-            go.transform.localScale = fx._startScale;
+            fx.transform.localScale = fx._startScale;
 
             fx._bossRadius = radius;
             fx._bossDamage = monsterStrength;
             fx._bossBurn = appliesBurn;
             fx._bossBleed = appliesBleed;
+
+            if (GrindAndGloryManager.Instance != null)
+            {
+                GrindAndGloryManager.Instance.TriggerCameraShake(0.28f, 0.28f);
+            }
         }
 
-        private float _bossRadius;
-        private float _bossDamage;
-        private bool _bossBurn, _bossBleed, _bossHit;
         private void Update()
         {
             if (GrindAndGloryManager.Instance != null && !GrindAndGloryManager.Instance.IsGameplayActive) return;
@@ -454,7 +612,7 @@ namespace GrindAndGlory
             }
             if (_timer >= _duration)
             {
-                Destroy(gameObject);
+                ReturnToPool();
             }
         }
     }

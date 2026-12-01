@@ -22,8 +22,8 @@ namespace GrindAndGlory
             }
             Instance = this;
 
-            BgmVolume = PlayerPrefs.GetFloat("GG_BgmVol", 0.55f);
-            SfxVolume = PlayerPrefs.GetFloat("GG_SfxVol", 0.75f);
+            BgmVolume = SaveSystem.Data.BgmVolume;
+            SfxVolume = SaveSystem.Data.SfxVolume;
 
             _bgmSource = gameObject.AddComponent<AudioSource>();
             _bgmSource.loop = true;
@@ -40,14 +40,16 @@ namespace GrindAndGlory
         {
             BgmVolume = Mathf.Clamp01(vol);
             if (_bgmSource != null) _bgmSource.volume = BgmVolume;
-            PlayerPrefs.SetFloat("GG_BgmVol", BgmVolume);
+            SaveSystem.Data.BgmVolume = BgmVolume;
+            SaveSystem.Save();
         }
 
         public void SetSfxVolume(float vol)
         {
             SfxVolume = Mathf.Clamp01(vol);
             if (_sfxSource != null) _sfxSource.volume = SfxVolume;
-            PlayerPrefs.SetFloat("GG_SfxVol", SfxVolume);
+            SaveSystem.Data.SfxVolume = SfxVolume;
+            SaveSystem.Save();
         }
 
         public void PlayBgm(string resourcePath)

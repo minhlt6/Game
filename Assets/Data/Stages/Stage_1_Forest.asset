@@ -34,3 +34,8 @@ MonoBehaviour:
     - goblin
     - wild_boar
     AmbientTint: {r: 0.95, g: 1, b: 0.92, a: 1}
+    InitialSpawnInterval: 1.35
+    MinSpawnInterval: 0.58
+    BaseMaxRegularEnemies: 12
+    PeakMaxRegularEnemies: 31
+    SpawnRampDurationSeconds: 180
