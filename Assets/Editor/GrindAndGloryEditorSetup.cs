@@ -64,7 +64,8 @@ namespace GrindAndGlory.Editor
                     "Assets/Scenes/MainMenuScene.unity",
                     "Assets/Scenes/Stage1_ForestScene.unity",
                     "Assets/Scenes/Stage2_CastleScene.unity",
-                    "Assets/Scenes/Stage3_HellGateScene.unity"
+                    "Assets/Scenes/Stage3_HellGateScene.unity",
+                    "Assets/Scenes/GameOverScene.unity"
                 },
                 locationPathName = exePath,
                 target = BuildTarget.StandaloneWindows64,
@@ -110,16 +111,23 @@ namespace GrindAndGlory.Editor
             EditorSceneManager.OpenScene("Assets/Scenes/Stage3_HellGateScene.unity");
         }
 
-        [MenuItem("Grind and Glory/9. Xem UI trên Scene hiện tại: Menu Chính")]
+        [MenuItem("Grind and Glory/9. Mở Scene: Thất Bại — Game Over (GameOverScene)")]
+        public static void OpenGameOverSceneEditor()
+        {
+            if (!File.Exists("Assets/Scenes/GameOverScene.unity")) SetupGameScenes();
+            EditorSceneManager.OpenScene("Assets/Scenes/GameOverScene.unity");
+        }
+
+        [MenuItem("Grind and Glory/10. Xem UI trên Scene hiện tại: Menu Chính")]
         public static void PreviewMainMenuInScene() => SetActiveScenePreview(GameFlowState.MainMenu);
 
-        [MenuItem("Grind and Glory/10. Xem UI trên Scene hiện tại: Chọn Tướng & Màn Chơi")]
+        [MenuItem("Grind and Glory/11. Xem UI trên Scene hiện tại: Chọn Tướng & Màn Chơi")]
         public static void PreviewSetupInScene() => SetActiveScenePreview(GameFlowState.PreGameSetup);
 
-        [MenuItem("Grind and Glory/11. Xem UI trên Scene hiện tại: Cửa Hàng Thương Gia")]
+        [MenuItem("Grind and Glory/12. Xem UI trên Scene hiện tại: Cửa Hàng Thương Gia")]
         public static void PreviewMerchantInScene() => SetActiveScenePreview(GameFlowState.MerchantShop);
 
-        [MenuItem("Grind and Glory/12. Xem UI trên Scene hiện tại: Đấu Trường & HUD")]
+        [MenuItem("Grind and Glory/13. Xem UI trên Scene hiện tại: Đấu Trường & HUD")]
         public static void PreviewGameplayInScene() => SetActiveScenePreview(GameFlowState.Playing);
 
         private static void SetActiveScenePreview(GameFlowState state)
@@ -480,13 +488,14 @@ namespace GrindAndGlory.Editor
             GrindAndGloryManager mgr = (GrindAndGloryManager)target;
             string currentScene = SceneManager.GetActiveScene().name;
             bool isMenuScene = GrindAndGloryManager.IsMainMenuScene(currentScene);
+            bool isGameOverScene = GrindAndGloryManager.IsGameOverScene(currentScene);
 
             EditorGUILayout.Space(10);
             if (isMenuScene)
             {
                 EditorGUILayout.HelpBox(
                     "MAIN MENU SCENE (Độc lập, KHÔNG có nền màn chơi phía sau):\n" +
-                    "Bấm các nút bên dưới để xem nhanh 3 màn hình Menu hoặc mở trực tiếp 3 Scene màn chơi riêng.",
+                    "Bấm các nút bên dưới để xem nhanh 3 màn hình Menu hoặc mở trực tiếp các Scene khác.",
                     MessageType.Info);
 
                 EditorGUILayout.LabelField("1. Chuyển đổi Giao diện Menu (3 Screens):", EditorStyles.boldLabel);
@@ -497,14 +506,21 @@ namespace GrindAndGlory.Editor
                 if (GUILayout.Button("Cửa Hàng Thương Gia (MerchantShopPanel)", GUILayout.Height(26)))
                     mgr.BuildEditorSceneVisuals(GameFlowState.MerchantShop, mgr.SelectedStageNumber);
             }
+            else if (isGameOverScene)
+            {
+                EditorGUILayout.HelpBox(
+                    "GAME OVER SCENE (Độc lập, KHÔNG có nền màn chơi phía sau):\n" +
+                    "Chỉnh sửa trực tiếp DefeatPanel trên Canvas_GrindAndGloryUI trong Scene View.",
+                    MessageType.Info);
+            }
             else
             {
                 EditorGUILayout.HelpBox(
                     $"SCENE MÀN CHƠI RIÊNG ({currentScene}):\n" +
-                    "Bấm các nút bên dưới để xem nhanh 5 màn hình Giao diện chiến đấu ngay trong Editor.",
+                    "Bấm các nút bên dưới để xem nhanh 4 màn hình Giao diện chiến đấu ngay trong Editor (Game Over nằm riêng ở GameOverScene).",
                     MessageType.Info);
 
-                EditorGUILayout.LabelField("1. Chuyển đổi Giao diện Chiến đấu (5 Screens):", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("1. Chuyển đổi Giao diện Chiến đấu (4 Screens):", EditorStyles.boldLabel);
                 if (GUILayout.Button("Đấu Trường & HUD (GameplayHUDPanel)", GUILayout.Height(26)))
                     mgr.BuildEditorSceneVisuals(GameFlowState.Playing, mgr.SelectedStageNumber);
                 if (GUILayout.Button("Chọn Thẻ Nâng Cấp (LevelUpSelectionPanel)", GUILayout.Height(26)))
@@ -513,21 +529,21 @@ namespace GrindAndGlory.Editor
                     mgr.BuildEditorSceneVisuals(GameFlowState.Paused, mgr.SelectedStageNumber);
                 if (GUILayout.Button("Chiến Thắng (VictoryPanel)", GUILayout.Height(26)))
                     mgr.BuildEditorSceneVisuals(GameFlowState.Victory, mgr.SelectedStageNumber);
-                if (GUILayout.Button("Thất Bại (DefeatPanel)", GUILayout.Height(26)))
-                    mgr.BuildEditorSceneVisuals(GameFlowState.Defeat, mgr.SelectedStageNumber);
             }
 
             EditorGUILayout.Space(8);
-            EditorGUILayout.LabelField("2. Mở nhanh 4 Scene Độc Lập của Dự Án:", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("2. Mở nhanh 5 Scene Độc Lập của Dự Án:", EditorStyles.boldLabel);
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Main Menu", GUILayout.Height(26)))
                 GrindAndGloryEditorSetup.OpenMainMenuSceneEditor();
-            if (GUILayout.Button("Stage 1: Rừng", GUILayout.Height(26)))
+            if (GUILayout.Button("Stage 1", GUILayout.Height(26)))
                 GrindAndGloryEditorSetup.OpenStage1SceneEditor();
-            if (GUILayout.Button("Stage 2: Lâu Đài", GUILayout.Height(26)))
+            if (GUILayout.Button("Stage 2", GUILayout.Height(26)))
                 GrindAndGloryEditorSetup.OpenStage2SceneEditor();
-            if (GUILayout.Button("Stage 3: Địa Ngục", GUILayout.Height(26)))
+            if (GUILayout.Button("Stage 3", GUILayout.Height(26)))
                 GrindAndGloryEditorSetup.OpenStage3SceneEditor();
+            if (GUILayout.Button("Game Over", GUILayout.Height(26)))
+                GrindAndGloryEditorSetup.OpenGameOverSceneEditor();
             EditorGUILayout.EndHorizontal();
         }
     }

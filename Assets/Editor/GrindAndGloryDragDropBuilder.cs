@@ -66,7 +66,7 @@ namespace GrindAndGlory.Editor
                    $"- 6 Tile Assets & 1 Tile Palette tại Assets/Palettes/GrindAndGlory_TerrainPalette.prefab\n" +
                    $"- {heroPrefabs.Count} Hero Prefabs, {monsterPrefabs.Count} Monster/Boss Prefabs, 4 Drop Prefabs, {propPrefabs.Count} Obstacle Prefabs\n" +
                    $"- 3 Stage Map Prefabs (Grid + Tilemap + Vật cản kéo thả) & 1 UI Canvas Prefab\n" +
-                   $"- Đã lưu 4 Scene độc lập: MainMenuScene (không có nền màn chơi) & 3 Scene riêng Stage1_ForestScene, Stage2_CastleScene, Stage3_HellGateScene!";
+                   $"- Đã lưu 5 Scene độc lập: MainMenuScene, Stage1_ForestScene, Stage2_CastleScene, Stage3_HellGateScene & GameOverScene!";
         }
 
         private static void EnsureFolders()
@@ -793,17 +793,64 @@ namespace GrindAndGlory.Editor
             BuildDedicatedStageScene(masterDb, stageMapPrefabs, heroPrefabs, 3, HeroId.Eni,
                 new Color(0.13f, 0.05f, 0.05f, 1f), "Assets/Scenes/Stage3_HellGateScene.unity");
 
+            // 4. Dựng GameOverScene.unity (Sạch tuyệt đối, KHÔNG có nền màn chơi — chỉ chứa màn hình Thất Bại & tổng kết trận)
+            BuildGameOverOnlyScene(masterDb, "Assets/Scenes/GameOverScene.unity");
+
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene("Assets/Scenes/MainMenuScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Scenes/Stage1_ForestScene.unity", true),
                 new EditorBuildSettingsScene("Assets/Scenes/Stage2_CastleScene.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/Stage3_HellGateScene.unity", true)
+                new EditorBuildSettingsScene("Assets/Scenes/Stage3_HellGateScene.unity", true),
+                new EditorBuildSettingsScene("Assets/Scenes/GameOverScene.unity", true)
             };
 
-            // Mở sẵn MainMenuScene (Scene 0 của game) sau khi tạo xong!
-            EditorSceneManager.OpenScene("Assets/Scenes/MainMenuScene.unity");
+            // Mở sẵn GameOverScene để người dùng kiểm tra ngay giao diện màn hình Thất Bại mới tạo!
+            EditorSceneManager.OpenScene("Assets/Scenes/GameOverScene.unity");
             AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildGameOverOnlyScene(GameDatabaseAsset masterDb, string scenePath)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // 1. Main Camera (Tông tối đỏ thẫm đồng nhất, KHÔNG có map màn chơi phía sau)
+            GameObject camObj = new GameObject("Main Camera");
+            camObj.tag = "MainCamera";
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5.4f;
+            cam.backgroundColor = new Color(0.05f, 0.015f, 0.025f, 1f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            camObj.transform.position = new Vector3(0f, 0f, -10f);
+            camObj.AddComponent<AudioListener>();
+
+            // 2. EventSystem
+            GameObject esObj = new GameObject("EventSystem");
+            esObj.AddComponent<EventSystem>();
+#if ENABLE_INPUT_SYSTEM
+            esObj.AddComponent<InputSystemUIInputModule>();
+#else
+            esObj.AddComponent<StandaloneInputModule>();
+#endif
+
+            // 3. GrindAndGlory_GameSystem (chỉ AudioManager + UI + Manager — KHÔNG gắn MapEnvironmentBuilder!)
+            GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
+            AudioManager audioMgr = sysObj.AddComponent<AudioManager>();
+            GrindAndGloryUI uiComp = sysObj.AddComponent<GrindAndGloryUI>();
+            GrindAndGloryManager mgr = sysObj.AddComponent<GrindAndGloryManager>();
+
+            mgr.SetInspectorReferences(masterDb, cam, audioMgr, null, uiComp, GameFlowState.Defeat, HeroId.Mercy, 1);
+
+            // Chỉ tạo DefeatPanel (Game Over) + EventBanner — kéo thả chỉnh sửa trực tiếp trên Scene View!
+            uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.GameOverOnly);
+            uiComp.SetEditorActivePanel(GameFlowState.Defeat);
+
+            EditorUtility.SetDirty(sysObj);
+            EditorUtility.SetDirty(uiComp);
+            EditorUtility.SetDirty(mgr);
+
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
         private static void BuildMainMenuOnlyScene(GameDatabaseAsset masterDb, string scenePath)

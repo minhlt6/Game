@@ -149,7 +149,8 @@ Game/
 │       ├── MainMenuScene.unity            # Scene Menu chính, Chọn Tướng / Màn chơi & Cửa hàng (không có nền màn chơi)
 │       ├── Stage1_ForestScene.unity       # Scene riêng Màn 1: Khu Rừng Astral (Tilemap, Vật cản rừng, Mercy & HUD)
 │       ├── Stage2_CastleScene.unity       # Scene riêng Màn 2: Lâu Đài Bóng Tối (Tilemap, Vật cản lâu đài, Inirius & HUD)
-│       └── Stage3_HellGateScene.unity     # Scene riêng Màn 3: Cổng Địa Ngục (Tilemap, Vật cản dung nham, Eni & HUD)
+│       ├── Stage3_HellGateScene.unity     # Scene riêng Màn 3: Cổng Địa Ngục (Tilemap, Vật cản dung nham, Eni & HUD)
+│       └── GameOverScene.unity            # Scene riêng Thất Bại (Game Over): Tổng kết sát thương, Chơi lại / Thương gia / Menu
 ├── ProjectSettings/                       # Cấu hình dự án Unity 6 (URP 2D)
 └── Packages/                              # Cấu hình gói thư viện Unity
 ```

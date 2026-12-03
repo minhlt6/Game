@@ -12,7 +12,8 @@ namespace GrindAndGlory
     {
         All = 0,
         MenuOnly = 1,
-        GameplayOnly = 2
+        GameplayOnly = 2,
+        GameOverOnly = 3
     }
 
     public class GrindAndGloryUI : MonoBehaviour
@@ -118,8 +119,11 @@ namespace GrindAndGlory
         [SerializeField] private GameObject _victoryNextStageBtnObj;
         [SerializeField] private Button _btnNextStage;
         [SerializeField] private Button _btnWinMainMenu;
+        [SerializeField] private Image _defeatHeroPortrait;
+        [SerializeField] private Text _defeatHeroBadgeText;
         [SerializeField] private Text _defeatDetailText;
         [SerializeField] private Button _btnRetry;
+        [SerializeField] private Button _btnDefeatShop;
         [SerializeField] private Button _btnDefeatMenu;
 
         public Canvas MasterCanvas => _canvas;
@@ -152,9 +156,9 @@ namespace GrindAndGlory
             GetUIFont();
             EnsureEventSystem();
 
-            // Nếu trên Scene ĐÃ CÓ SẴN Canvas_GrindAndGloryUI (MainMenu có Menu panels hoặc Stage có Gameplay panels),
+            // Nếu trên Scene ĐÃ CÓ SẴN Canvas_GrindAndGloryUI (MainMenu / Stage / GameOver),
             // giữ nguyên 100% bố cục kéo thả người dùng đã sửa — chỉ gắn sự kiện click cho các Button!
-            if (!forceRebuildHierarchy && _canvas != null && (_mainMenuPanel != null || _hudPanel != null))
+            if (!forceRebuildHierarchy && _canvas != null && (_mainMenuPanel != null || _hudPanel != null || _defeatPanel != null))
             {
                 if (_hudPanel != null) EnsureOffscreenIndicators();
                 WireAllButtonListeners();
@@ -162,7 +166,7 @@ namespace GrindAndGlory
                 return;
             }
 
-            // Khởi tạo mới theo phạm vi của từng Scene (tách biệt hoàn toàn Menu vs Stage Gameplay)
+            // Khởi tạo mới theo phạm vi của từng Scene (tách biệt hoàn toàn Menu vs Stage Gameplay vs GameOver)
             CreateMasterCanvas();
             if (scope == UISceneScope.All || scope == UISceneScope.MenuOnly)
             {
@@ -176,6 +180,9 @@ namespace GrindAndGlory
                 BuildLevelUpPanel();
                 BuildPauseSettingsPanel();
                 BuildVictoryPanel();
+            }
+            if (scope == UISceneScope.All || scope == UISceneScope.GameOverOnly)
+            {
                 BuildDefeatPanel();
             }
             BuildEventBanner();
@@ -382,6 +389,7 @@ namespace GrindAndGlory
             });
             BindButton(_btnWinMainMenu, () => _manager.OpenMainMenu());
             BindButton(_btnRetry, () => _manager.StartStageBattle(_manager.SelectedHero, _manager.SelectedStageNumber));
+            BindButton(_btnDefeatShop, () => _manager.OpenMerchantFromAnyScene());
             BindButton(_btnDefeatMenu, () => _manager.OpenMainMenu());
         }
 
@@ -976,23 +984,59 @@ namespace GrindAndGlory
 
         private void BuildDefeatPanel()
         {
-            _defeatPanel = CreateFullScreenPanel("DefeatPanel", new Color(0f, 0f, 0f, 0.92f));
-            CreateImage(_defeatPanel.transform, "BgDefeat", "Sprites/bg_defeat", Vector2.zero, new Vector2(1920f, 1080f));
+            _defeatPanel = CreateFullScreenPanel("DefeatPanel", new Color(0.05f, 0.015f, 0.025f, 1f));
+            GameObject bgArt = CreateImage(_defeatPanel.transform, "BgDefeat", "Sprites/bg_defeat", Vector2.zero, new Vector2(1920f, 1080f));
+            Image bgArtImg = bgArt.GetComponent<Image>();
+            if (bgArtImg != null)
+            {
+                bgArtImg.preserveAspect = false;
+                bgArtImg.color = new Color(0.82f, 0.72f, 0.74f, 0.65f);
+            }
 
-            GameObject overlay = CreatePanel(_defeatPanel.transform, "DefeatOverlayBox", new Vector2(0.5f, 0.5f), new Vector2(940f, 560f), new Color(0.14f, 0.06f, 0.08f, 0.90f));
-            AddOutline(overlay, new Color(0.95f, 0.25f, 0.25f, 0.95f), 3f);
+            GameObject overlay = CreatePanel(_defeatPanel.transform, "DefeatOverlayBox", new Vector2(0.5f, 0.5f), new Vector2(1140f, 670f), new Color(0.11f, 0.04f, 0.06f, 0.94f));
+            AddOutline(overlay, new Color(0.95f, 0.25f, 0.28f, 0.95f), 3f);
 
-            CreateText(overlay.transform, "DefeatTitle", "THẤT BẠI (GAME OVER)",
-                new Vector2(0f, 195f), new Vector2(860f, 64f), 48, new Color(1f, 0.30f, 0.30f), FontStyle.Bold);
+            // Header Ribbon
+            GameObject headerBar = CreatePanel(overlay.transform, "DefeatHeaderRibbon", new Vector2(0.5f, 0.5f), new Vector2(1060f, 92f), new Color(0.28f, 0.06f, 0.08f, 0.96f));
+            headerBar.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, 260f);
+            AddOutline(headerBar, new Color(1f, 0.35f, 0.35f, 0.85f), 2f);
 
-            _defeatDetailText = CreateText(overlay.transform, "DefeatDetail", "",
-                new Vector2(0f, 25f), new Vector2(860f, 210f), 22, new Color(0.95f, 0.9f, 0.9f), FontStyle.Normal);
+            CreateText(headerBar.transform, "DefeatTitle", "THẤT BẠI — GAME OVER",
+                new Vector2(0f, 14f), new Vector2(1000f, 54f), 46, new Color(1f, 0.34f, 0.34f), FontStyle.Bold);
+            CreateText(headerBar.transform, "DefeatSubtitle", "Nhà mạo hiểm gia đã kiệt sức trên chiến trường Astral",
+                new Vector2(0f, -26f), new Vector2(1000f, 28f), 18, new Color(0.95f, 0.82f, 0.82f), FontStyle.Italic);
 
-            _btnRetry = CreateMenuButton(overlay.transform, "BtnRetry", "Chơi lại", new Vector2(195f, -175f), new Vector2(360f, 64f),
-                new Color(0.88f, 0.45f, 0.15f), null);
+            // Left: Fallen Hero Portrait Card
+            GameObject heroCard = CreatePanel(overlay.transform, "DefeatHeroCard", new Vector2(0.5f, 0.5f), new Vector2(260f, 295f), new Color(0.07f, 0.03f, 0.05f, 0.96f));
+            heroCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(-395f, 35f);
+            AddOutline(heroCard, new Color(0.85f, 0.32f, 0.35f, 0.85f), 2f);
 
-            _btnDefeatMenu = CreateMenuButton(overlay.transform, "BtnDefeatMenu", "Về trang chủ", new Vector2(-195f, -175f), new Vector2(360f, 64f),
-                new Color(0.36f, 0.38f, 0.48f), null);
+            _defeatHeroPortrait = CreateImage(heroCard.transform, "DefeatHeroPortrait", "Sprites/hero_mercy", new Vector2(0f, 32f), new Vector2(190f, 190f)).GetComponent<Image>();
+            _defeatHeroBadgeText = CreateText(heroCard.transform, "DefeatHeroBadge", "Mercy • Level 1",
+                new Vector2(0f, -108f), new Vector2(240f, 52f), 20, new Color(1f, 0.86f, 0.35f), FontStyle.Bold);
+
+            // Right: Combat Run Summary Box
+            GameObject summaryCard = CreatePanel(overlay.transform, "DefeatSummaryCard", new Vector2(0.5f, 0.5f), new Vector2(765f, 295f), new Color(0.07f, 0.03f, 0.05f, 0.92f));
+            summaryCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(148f, 35f);
+            AddOutline(summaryCard, new Color(0.65f, 0.28f, 0.32f, 0.75f), 2f);
+
+            _defeatDetailText = CreateText(summaryCard.transform, "DefeatDetail",
+                "Tổng kết trận đấu sẽ hiển thị tại đây khi nhân vật kiệt sức (HP = 0).\n\n• Cấp độ: Level 1  |  Thời gian sống sót: 00:00\n• Quái tiêu diệt: 0 / 250 Kills  |  Vàng đã lưu: +0G\n• Tổng sát thương: 0 DMG (0 Chí mạng)\n• Vũ khí MVP: Kiếm Ánh Sáng",
+                Vector2.zero, new Vector2(715f, 255f), 21, new Color(0.96f, 0.92f, 0.92f), FontStyle.Normal, TextAnchor.MiddleLeft);
+
+            // Bottom 3 Action Buttons: Main Menu | Merchant Shop | Retry Stage
+            _btnDefeatMenu = CreateMenuButton(overlay.transform, "BtnDefeatMenu", "Về trang chủ", new Vector2(-355f, -185f), new Vector2(320f, 64f),
+                new Color(0.28f, 0.32f, 0.44f), null);
+
+            _btnDefeatShop = CreateMenuButton(overlay.transform, "BtnDefeatShop", "Thương gia (Nâng cấp)", new Vector2(0f, -185f), new Vector2(340f, 64f),
+                new Color(0.72f, 0.50f, 0.14f), null);
+
+            _btnRetry = CreateMenuButton(overlay.transform, "BtnRetry", "Chơi lại màn này", new Vector2(355f, -185f), new Vector2(320f, 64f),
+                new Color(0.86f, 0.32f, 0.18f), null);
+
+            CreateText(overlay.transform, "DefeatFooterTip",
+                "Vàng thu thập trong trận đã tự động lưu vào save_data.json — hãy ghé Thương gia cường hóa chỉ số trước khi tái chiến!",
+                new Vector2(0f, -268f), new Vector2(1060f, 34f), 17, new Color(0.95f, 0.85f, 0.55f), FontStyle.Italic);
         }
 
         // ==================== UI UPDATE & REFRESH ====================
@@ -1071,18 +1115,44 @@ namespace GrindAndGlory
         private void PopulateDefeatScreen()
         {
             if (_defeatDetailText == null) return;
-            StageDefinition stg = _manager.CurrentStage ?? GameDatabase.GetStage(1);
+
+            var snap = GrindAndGloryManager.LastDefeatSnapshot;
+            bool useSnap = snap.HasSnapshot;
+
+            HeroId heroId = useSnap ? snap.Hero : _manager.SelectedHero;
+            HeroDefinition hDef = GameDatabase.GetHero(heroId);
+            StageDefinition stg = _manager.CurrentStage ?? GameDatabase.GetStage(useSnap ? snap.StageNumber : _manager.SelectedStageNumber);
             PlayerController p = PlayerController.Instance;
-            int lv = p != null ? p.CurrentLevel : 1;
-            int mins = Mathf.FloorToInt(_manager.StageElapsedTime / 60f);
-            int secs = Mathf.FloorToInt(_manager.StageElapsedTime % 60f);
+
+            int lv = useSnap ? snap.LevelReached : (p != null ? p.CurrentLevel : 1);
+            int kills = useSnap ? snap.Kills : _manager.CurrentKills;
+            int targetKills = useSnap ? snap.FinalBossKillsRequired : stg.FinalBossKillsRequired;
+            int sessGold = useSnap ? snap.SessionGold : _manager.SessionGold;
+            float elapsed = useSnap ? snap.ElapsedSeconds : _manager.StageElapsedTime;
+            float totalDmg = useSnap ? snap.TotalDamageDealt : _manager.TotalDamageDealt;
+            int crits = useSnap ? snap.TotalCritHits : _manager.TotalCritHits;
+            string mvp = useSnap && !string.IsNullOrEmpty(snap.MvpWeaponSummary) ? snap.MvpWeaponSummary : _manager.GetMvpWeaponSummary();
+            string stageTitle = useSnap && !string.IsNullOrEmpty(snap.StageTitle) ? snap.StageTitle : stg.Title;
+
+            int mins = Mathf.FloorToInt(elapsed / 60f);
+            int secs = Mathf.FloorToInt(elapsed % 60f);
+
+            if (_defeatHeroPortrait != null && hDef != null)
+            {
+                _defeatHeroPortrait.sprite = ResourceCache.GetSprite(hDef.PortraitSprite, 64f);
+            }
+            if (_defeatHeroBadgeText != null && hDef != null)
+            {
+                _defeatHeroBadgeText.text = $"{hDef.CodeName}\n<color=#88E5FF>Level {lv}</color>";
+            }
 
             _defeatDetailText.text =
-                $"Nhà mạo hiểm gia đã kiệt sức tại <b>{stg.Title}</b> — hãy ghé Thương gia xứ Astral nâng cấp chỉ số hoặc thử chiến thuật mới!\n\n" +
-                $"<color=#FFE066>• Cấp độ:</color> Level {lv}  |  <color=#88E5FF>Thời gian sống sót:</color> {mins:00}:{secs:00}\n" +
-                $"<color=#7FFFD4>• Quái tiêu diệt:</color> {_manager.CurrentKills} / {stg.FinalBossKillsRequired} Kills  |  <color=#FFD700>Vàng đã lưu:</color> +{_manager.SessionGold}G\n" +
-                $"<color=#FFAE66>• Tổng sát thương:</color> {Mathf.RoundToInt(_manager.TotalDamageDealt):N0} DMG ({_manager.TotalCritHits} Chí mạng)\n" +
-                $"<color=#99FFAA>• Vũ khí MVP:</color> {_manager.GetMvpWeaponSummary()}";
+                $"<color=#FF8888><b>ĐỊA ĐIỂM:</b></color> <b>{stageTitle}</b>\n" +
+                $"Nhà mạo hiểm gia <b>{hDef?.CodeName}</b> đã gục ngã khi lượng máu (HP) về 0.\n\n" +
+                $"<color=#FFE066>• Cấp độ đạt được:</color> Level {lv}  |  <color=#88E5FF>Thời gian sống sót:</color> {mins:00}:{secs:00}\n" +
+                $"<color=#7FFFD4>• Quái tiêu diệt:</color> {kills} / {targetKills} Kills  |  <color=#FFD700>Vàng trận này:</color> +{sessGold}G (Tổng: {_manager.TotalSavedGold}G)\n" +
+                $"<color=#FFAE66>• Tổng sát thương:</color> {Mathf.RoundToInt(totalDmg):N0} DMG (<color=#FFE066>{crits} Chí mạng</color>)\n" +
+                $"<color=#99FFAA>• Vũ khí MVP:</color> {mvp}";
         }
 
         public void ShowBanner(string message)

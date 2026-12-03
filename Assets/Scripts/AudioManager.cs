@@ -13,9 +13,14 @@ namespace GrindAndGlory
         public float BgmVolume { get; private set; } = 0.55f;
         public float SfxVolume { get; private set; } = 0.75f;
 
+        public static void ClearInstanceForSceneChange()
+        {
+            Instance = null;
+        }
+
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (Instance != null && Instance != this && Instance.gameObject.scene == gameObject.scene)
             {
                 Destroy(gameObject);
                 return;
@@ -34,6 +39,11 @@ namespace GrindAndGlory
             _sfxSource.loop = false;
             _sfxSource.playOnAwake = false;
             _sfxSource.volume = SfxVolume;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
         }
 
         public void SetBgmVolume(float vol)

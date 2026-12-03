@@ -116,13 +116,25 @@ namespace GrindAndGlory
         public float PlayerBurnRemaining => Mathf.Max(0f, _playerBurnTimer);
         public float PlayerBleedRemaining => Mathf.Max(0f, _playerBleedTimer);
 
+        public static void ClearInstance()
+        {
+            Instance = null;
+        }
+
         private void Awake()
         {
             Instance = this;
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public void InitializeHero(HeroId heroId)
         {
+            Instance = this;
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
             HeroDef = GameDatabase.GetHero(heroId);
             CurrentLevel = 1;
             TotalExp = 0;
@@ -157,6 +169,8 @@ namespace GrindAndGlory
             // Visual setup (PPU = 58f giúp nhân vật gọn gàng, cân đối với góc nhìn toàn cảnh)
             _spriteRenderer = GetComponent<SpriteRenderer>();
             if (_spriteRenderer == null) _spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
+            _spriteRenderer.enabled = true;
+            _spriteRenderer.color = Color.white;
             _spriteRenderer.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y, 2);
 
             _animator = GetComponent<SpriteAnimator>();

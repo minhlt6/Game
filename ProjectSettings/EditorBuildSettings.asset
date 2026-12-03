@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Stage3_HellGateScene.unity
     guid: 7429d1c7c7344514a9f98e51cfe1260e
+  - enabled: 1
+    path: Assets/Scenes/GameOverScene.unity
+    guid: 988e1b1292edaab4c9bb4ba348eaea5f
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
