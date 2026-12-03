@@ -23,7 +23,7 @@ MonoBehaviour:
     Category: 1
     StagesAppearing: 01000000i
     MaxHP: 100
-    Strength: 6
+    Strength: 11
     Endurance: 3
     Speed: 2.5
     ExpReward: 2

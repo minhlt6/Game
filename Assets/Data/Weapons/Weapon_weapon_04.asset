@@ -19,11 +19,11 @@ MonoBehaviour:
     Category: 1
     IconSprite: Sprites/weapon_04
     EffectAnimFolder: burn
-    Description: "(\u0110a m\u1EE5c ti\xEAu - Ph\xE9p) T\u1EF1 \u0111\u1ED9ng ph\xF3ng c\u1EA7u l\u1EEDa nguy\xEAn t\u1ED1 (fire / flame) theo h\u01B0\u1EDBng di chuy\u1EC3n."
-    LevelUpNote: "M\u1ED7i c\u1EA5p: +20% s\xE1t th\u01B0\u01A1ng, th\xEAm +1 tia l\u1EEDa"
-    BaseDamage: 75
-    BaseCooldown: 1.4
-    DamageBonusPerLevel: 0.2
+    Description: "(\u0110a m\u1EE5c ti\xEAu - Ph\xE9p) T\u1EF1 \u0111\u1ED9ng ph\xF3ng c\u1EA7u l\u1EEDa nguy\xEAn t\u1ED1 g\xE2y hi\u1EC7u \u1EE9ng \u0111\u1ED1t ch\xE1y."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, Lv3 & Lv5 th\xEAm tia l\u1EEDa"
+    BaseDamage: 44
+    BaseCooldown: 1.5
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0
     ExtraProjectilesPerLevel: 1
     CooldownReductionPerLevel: 0

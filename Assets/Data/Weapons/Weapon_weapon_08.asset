@@ -19,14 +19,14 @@ MonoBehaviour:
     Category: 2
     IconSprite: Sprites/weapon_08
     EffectAnimFolder: 
-    Description: "(V\u0169 kh\xED ph\u1EE5 - V\u1EADt l\xFD) Ch\xE9m m\u1EA1nh t\u1EA1o s\xF3ng xung k\xEDch s\xE1t th\u01B0\u01A1ng l\u1EDBn v\xE0 \u0111\u1EA9y l\xF9i qu\xE1i v\u1EADt ph\xEDa tr\u01B0\u1EDBc."
-    LevelUpNote: "M\u1ED7i c\u1EA5p: +25% s\xE1t th\u01B0\u01A1ng, gi\u1EA3m 0.2s h\u1ED3i chi\xEAu"
-    BaseDamage: 95
-    BaseCooldown: 2.5
-    DamageBonusPerLevel: 0.25
+    Description: "(V\u0169 kh\xED ph\u1EE5 - V\u1EADt l\xFD) Ch\xE9m m\u1EA1nh t\u1EA1o s\xF3ng xung k\xEDch \u0111\u1EA9y l\xF9i qu\xE1i v\u1EADt ph\xEDa tr\u01B0\u1EDBc."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, gi\u1EA3m 0.15s h\u1ED3i chi\xEAu"
+    BaseDamage: 56
+    BaseCooldown: 2.7
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0
     ExtraProjectilesPerLevel: 0
-    CooldownReductionPerLevel: 0.2
+    CooldownReductionPerLevel: 0.15
     SlowPercentBase: 0
     SlowPercentPerLevel: 0
     IsContinuousAura: 0

@@ -165,10 +165,10 @@ namespace GrindAndGlory
                 RoleTitle = "Chiến binh cận chiến",
                 LoreDescription = "Nữ chiến binh dũng cảm xứ Astral, luôn xung phong tiến lên phía trước với thanh Kiếm Ánh Sáng để bảo vệ đồng đội.",
                 StartingWeaponId = "weapon_00",
-                BaseHP = 150f,
-                HPPerLevel = 12f,
+                BaseHP = 130f,
+                HPPerLevel = 8f,
                 BaseAttack = 18f,
-                AttackPerLevel = 3f,
+                AttackPerLevel = 2f,
                 AttackStatLabel = "Strength",
                 BaseEndurance = 12f,
                 EndurancePerLevel = 2f,
@@ -186,16 +186,16 @@ namespace GrindAndGlory
                 RoleTitle = "Pháp sư nguyên tố",
                 LoreDescription = "Pháp sư thông thái - bộ não của nhóm mạo hiểm gia, sở hữu các phép thuật nguyên tố lửa và sấm sét có sức công phá hủy diệt.",
                 StartingWeaponId = "weapon_04",
-                BaseHP = 100f,
-                HPPerLevel = 8f,
+                BaseHP = 90f,
+                HPPerLevel = 5f,
                 BaseAttack = 25f,
-                AttackPerLevel = 4f,
+                AttackPerLevel = 2.5f,
                 AttackStatLabel = "Magic/ATK",
                 BaseEndurance = 6f,
                 EndurancePerLevel = 1f,
                 BaseSpeed = 4.5f,
                 SpeedPerLevel = 0.05f,
-                ProgressionSummary = "Lv1: Trượng Nguyên Tố Lv1 | Lv3: Thiên Lôi / Cường Lực 1 | Lv5: Trượng Nguyên Tố Lv2 (+tia lửa) | Lv10: Cuồng Phong / Thần Tốc 1 | Lv15: Hào Quang Thức Tỉnh / Trượng Lv4"
+                ProgressionSummary = "Lv1: Trượng Nguyên Tố Lv1 | Lv3: Thiên Lôi / Cường Lực 1 | Lv5: Trượng Nguyên Tố Lv2 | Lv10: Cuồng Phong / Thần Tốc 1 | Lv15: Hào Quang Thức Tỉnh / Trượng Lv4"
             },
             new HeroDefinition
             {
@@ -207,10 +207,10 @@ namespace GrindAndGlory
                 RoleTitle = "Phù thủy kiểm soát",
                 LoreDescription = "Nữ phù thủy chuyên về kiểm soát không gian và hỗ trợ, có vẻ ngoài nhỏ bé nhưng làm những điều phi thường với Sách Phép Cổ Đại.",
                 StartingWeaponId = "weapon_06_1",
-                BaseHP = 110f,
-                HPPerLevel = 9f,
+                BaseHP = 100f,
+                HPPerLevel = 6f,
                 BaseAttack = 16f,
-                AttackPerLevel = 2.5f,
+                AttackPerLevel = 1.8f,
                 AttackStatLabel = "Magic/ATK",
                 BaseEndurance = 8f,
                 EndurancePerLevel = 1.5f,
@@ -231,11 +231,11 @@ namespace GrindAndGlory
                     Category = WeaponType.MainPhysical,
                     IconSprite = "Sprites/weapon_00",
                     EffectAnimFolder = "",
-                    Description = "(Đa mục tiêu - Vật lý) Tự động chém quét cận chiến theo hướng di chuyển của nhân vật.",
-                    LevelUpNote = "Mỗi cấp: +15% sát thương, +10% tầm quét",
-                    BaseDamage = 65f,
-                    BaseCooldown = 1.2f,
-                    DamageBonusPerLevel = 0.15f,
+                    Description = "(Đa mục tiêu - Vật lý) Tự động chém quét cận chiến kèm kiếm khí theo hướng ngắm.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, +10% tầm quét",
+                    BaseDamage = 38f,
+                    BaseCooldown = 1.25f,
+                    DamageBonusPerLevel = 0.14f,
                     RangeOrRadiusBonusPerLevel = 0.10f
                 }
             },
@@ -248,11 +248,11 @@ namespace GrindAndGlory
                     Category = WeaponType.MainMagic,
                     IconSprite = "Sprites/weapon_04",
                     EffectAnimFolder = "burn",
-                    Description = "(Đa mục tiêu - Phép) Tự động phóng cầu lửa nguyên tố (fire / flame) theo hướng di chuyển.",
-                    LevelUpNote = "Mỗi cấp: +20% sát thương, thêm +1 tia lửa",
-                    BaseDamage = 75f,
-                    BaseCooldown = 1.4f,
-                    DamageBonusPerLevel = 0.20f,
+                    Description = "(Đa mục tiêu - Phép) Tự động phóng cầu lửa nguyên tố gây hiệu ứng đốt cháy.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm tia lửa",
+                    BaseDamage = 44f,
+                    BaseCooldown = 1.50f,
+                    DamageBonusPerLevel = 0.14f,
                     ExtraProjectilesPerLevel = 1
                 }
             },
@@ -265,13 +265,13 @@ namespace GrindAndGlory
                     Category = WeaponType.MainMagic,
                     IconSprite = "Sprites/weapon_06_1",
                     EffectAnimFolder = "freezing",
-                    Description = "(Đa mục tiêu - Phép) Bắn tia ma thuật theo hướng di chuyển và làm chậm (freezing) kẻ địch.",
-                    LevelUpNote = "Mỗi cấp: +15% sát thương, +10% làm chậm",
-                    BaseDamage = 55f,
-                    BaseCooldown = 1.0f,
-                    DamageBonusPerLevel = 0.15f,
-                    SlowPercentBase = 0.25f,
-                    SlowPercentPerLevel = 0.10f
+                    Description = "(Đa mục tiêu - Phép) Bắn tia ma thuật băng giá làm chậm kẻ địch.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, +7% làm chậm (tối đa 50%)",
+                    BaseDamage = 34f,
+                    BaseCooldown = 1.15f,
+                    DamageBonusPerLevel = 0.14f,
+                    SlowPercentBase = 0.22f,
+                    SlowPercentPerLevel = 0.07f
                 }
             },
             {
@@ -283,11 +283,11 @@ namespace GrindAndGlory
                     Category = WeaponType.SubPhysical,
                     IconSprite = "Sprites/weapon_02_1",
                     EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Phóng rìu xoay theo quỹ đạo vòng cung xuyên qua đám đông quái vật.",
-                    LevelUpNote = "Mỗi cấp: +18% sát thương, thêm +1 rìu",
-                    BaseDamage = 70f,
-                    BaseCooldown = 2.0f,
-                    DamageBonusPerLevel = 0.18f,
+                    Description = "(Vũ khí phụ - Vật lý) Phóng rìu xuyên thấu qua đám đông quái vật.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm rìu",
+                    BaseDamage = 42f,
+                    BaseCooldown = 2.20f,
+                    DamageBonusPerLevel = 0.14f,
                     ExtraProjectilesPerLevel = 1
                 }
             },
@@ -300,11 +300,11 @@ namespace GrindAndGlory
                     Category = WeaponType.SubPhysical,
                     IconSprite = "Sprites/weapon_05_4",
                     EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Phóng liên tiếp phi tiêu tốc độ cao theo hướng di chuyển của nhân vật.",
-                    LevelUpNote = "Mỗi cấp: +15% sát thương, thêm +1 phi tiêu",
-                    BaseDamage = 45f,
-                    BaseCooldown = 0.7f,
-                    DamageBonusPerLevel = 0.15f,
+                    Description = "(Vũ khí phụ - Vật lý) Phóng liên tiếp phi tiêu tốc độ cao theo hướng ngắm.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv2 & Lv4 thêm phi tiêu",
+                    BaseDamage = 26f,
+                    BaseCooldown = 0.85f,
+                    DamageBonusPerLevel = 0.14f,
                     ExtraProjectilesPerLevel = 1
                 }
             },
@@ -317,12 +317,12 @@ namespace GrindAndGlory
                     Category = WeaponType.SubPhysical,
                     IconSprite = "Sprites/weapon_08",
                     EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Chém mạnh tạo sóng xung kích sát thương lớn và đẩy lùi quái vật phía trước.",
-                    LevelUpNote = "Mỗi cấp: +25% sát thương, giảm 0.2s hồi chiêu",
-                    BaseDamage = 95f,
-                    BaseCooldown = 2.5f,
-                    DamageBonusPerLevel = 0.25f,
-                    CooldownReductionPerLevel = 0.2f
+                    Description = "(Vũ khí phụ - Vật lý) Chém mạnh tạo sóng xung kích đẩy lùi quái vật phía trước.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, giảm 0.15s hồi chiêu",
+                    BaseDamage = 56f,
+                    BaseCooldown = 2.70f,
+                    DamageBonusPerLevel = 0.14f,
+                    CooldownReductionPerLevel = 0.15f
                 }
             },
             {
@@ -335,10 +335,10 @@ namespace GrindAndGlory
                     IconSprite = "Sprites/weapon_hurricane",
                     EffectAnimFolder = "hurricane",
                     Description = "(Vũ khí phụ - Phép) Tạo lốc xoáy di chuyển theo hướng nhìn, cuốn và gây sát thương liên tục.",
-                    LevelUpNote = "Mỗi cấp: +15% sát thương, +15% bán kính",
-                    BaseDamage = 60f,
-                    BaseCooldown = 2.8f,
-                    DamageBonusPerLevel = 0.15f,
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, +15% bán kính",
+                    BaseDamage = 36f,
+                    BaseCooldown = 3.00f,
+                    DamageBonusPerLevel = 0.14f,
                     RangeOrRadiusBonusPerLevel = 0.15f
                 }
             },
@@ -351,11 +351,11 @@ namespace GrindAndGlory
                     Category = WeaponType.SubMagic,
                     IconSprite = "Sprites/weapon_thunderbolt",
                     EffectAnimFolder = "thunderbolt",
-                    Description = "(Vũ khí phụ - Phép) Giáng sấm sét ngẫu nhiên xuống các mục tiêu quái vật xung quanh nhân vật.",
-                    LevelUpNote = "Mỗi cấp: +20% sát thương, thêm +1 tia sét",
-                    BaseDamage = 90f,
-                    BaseCooldown = 2.2f,
-                    DamageBonusPerLevel = 0.20f,
+                    Description = "(Vũ khí phụ - Phép) Giáng sấm sét ngẫu nhiên xuống các mục tiêu quái vật xung quanh.",
+                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm tia sét",
+                    BaseDamage = 52f,
+                    BaseCooldown = 2.50f,
+                    DamageBonusPerLevel = 0.14f,
                     ExtraProjectilesPerLevel = 1
                 }
             },
@@ -368,11 +368,11 @@ namespace GrindAndGlory
                     Category = WeaponType.SubMagic,
                     IconSprite = "Sprites/weapon_awaken_aura",
                     EffectAnimFolder = "awaken_aura",
-                    Description = "(Vũ khí phụ - Phép) Tạo vòng năng lượng quanh thân, đốt cháy mọi quái vật tiếp cận gần.",
-                    LevelUpNote = "Duy trì liên tục | Mỗi cấp: +15% sát thương, +12% bán kính",
-                    BaseDamage = 35f,
-                    BaseCooldown = 0.5f,
-                    DamageBonusPerLevel = 0.15f,
+                    Description = "(Vũ khí phụ - Phép) Tạo vòng năng lượng quanh thân, thiêu đốt quái vật tiếp cận gần.",
+                    LevelUpNote = "Duy trì liên tục | Mỗi cấp: +14% sát thương, +12% bán kính",
+                    BaseDamage = 20f,
+                    BaseCooldown = 0.60f,
+                    DamageBonusPerLevel = 0.14f,
                     RangeOrRadiusBonusPerLevel = 0.12f,
                     IsContinuousAura = true
                 }
@@ -388,8 +388,8 @@ namespace GrindAndGlory
                     Id = "cuong_luc",
                     DisplayName = "Cường Lực",
                     IconSprite = "Sprites/skill_cuong_luc",
-                    DescriptionLv1 = "Cường Lực 1: Tăng +15% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ.",
-                    DescriptionLv2 = "Cường Lực 2: Tăng +30% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ."
+                    DescriptionLv1 = "Cường Lực 1: Tăng +12% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ.",
+                    DescriptionLv2 = "Cường Lực 2: Tăng +24% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ."
                 }
             },
             {
@@ -421,8 +421,8 @@ namespace GrindAndGlory
                     Id = "hoi_phuc",
                     DisplayName = "Hồi Phục",
                     IconSprite = "Sprites/skill_hoi_phuc",
-                    DescriptionLv1 = "Hồi Phục 1: Tự động hồi phục 2% máu tối đa mỗi 3 giây trong màn chơi.",
-                    DescriptionLv2 = "Hồi Phục 2: Tự động hồi phục 4% máu tối đa mỗi 3 giây trong màn chơi."
+                    DescriptionLv1 = "Hồi Phục 1 (Hút Sinh Lực): Cứ tiêu diệt đủ 12 quái vật sẽ hồi 4% máu tối đa.",
+                    DescriptionLv2 = "Hồi Phục 2 (Hút Sinh Lực): Cứ tiêu diệt đủ 12 quái vật sẽ hồi 8% máu tối đa."
                 }
             },
             {
@@ -453,7 +453,7 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 1 },
                     MaxHP = 100f,
-                    Strength = 6f,
+                    Strength = 11f,
                     Endurance = 3f,
                     Speed = 2.5f,
                     ExpReward = 2,
@@ -473,10 +473,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 1 },
                     MaxHP = 180f,
-                    Strength = 10f,
+                    Strength = 16f,
                     Endurance = 5f,
                     Speed = 3.5f,
-                    ExpReward = 4,
+                    ExpReward = 3,
                     GoldReward = 10,
                     AttackPatternDescription = "Đánh thường, Bổ rìu / Ném bom nổ tầm ngắn",
                     HasRangedAttack = true
@@ -494,10 +494,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 1 },
                     MaxHP = 240f,
-                    Strength = 14f,
+                    Strength = 22f,
                     Endurance = 7f,
                     Speed = 4.2f,
-                    ExpReward = 6,
+                    ExpReward = 5,
                     GoldReward = 20,
                     AttackPatternDescription = "Đánh thường, Húc thẳng tốc độ cao",
                     HasChargeAttack = true
@@ -515,10 +515,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 2 },
                     MaxHP = 280f,
-                    Strength = 18f,
+                    Strength = 24f,
                     Endurance = 12f,
                     Speed = 3.6f,
-                    ExpReward = 10,
+                    ExpReward = 5,
                     GoldReward = 40,
                     AttackPatternDescription = "Đánh thường, Chém kiếm / Bắn tên tầm xa",
                     HasRangedAttack = true
@@ -536,10 +536,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 2 },
                     MaxHP = 250f,
-                    Strength = 20f,
+                    Strength = 26f,
                     Endurance = 10f,
                     Speed = 4.5f,
-                    ExpReward = 14,
+                    ExpReward = 6,
                     GoldReward = 60,
                     AttackPatternDescription = "Đánh thường, Lao cắn hút máu",
                     HasChargeAttack = true
@@ -557,10 +557,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 2, 3 },
                     MaxHP = 360f,
-                    Strength = 26f,
+                    Strength = 34f,
                     Endurance = 18f,
                     Speed = 3.8f,
-                    ExpReward = 24,
+                    ExpReward = 9,
                     GoldReward = 100,
                     AttackPatternDescription = "Đánh thường, Xung kích / Lửa địa ngục (burn)",
                     HasChargeAttack = true,
@@ -579,10 +579,10 @@ namespace GrindAndGlory
                     Category = MonsterCategory.Regular,
                     StagesAppearing = new[] { 3 },
                     MaxHP = 450f,
-                    Strength = 32f,
+                    Strength = 42f,
                     Endurance = 22f,
                     Speed = 4.2f,
-                    ExpReward = 32,
+                    ExpReward = 11,
                     GoldReward = 160,
                     AttackPatternDescription = "Đánh thường, Phun dung nham & Tia lửa (flame)",
                     HasRangedAttack = true,
@@ -602,10 +602,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_goblin",
                     Category = MonsterCategory.MiniBoss,
                     StagesAppearing = new[] { 1 },
-                    MaxHP = 1500f,
-                    Strength = 20f,
+                    MaxHP = 1800f,
+                    Strength = 34f,
                     Endurance = 10f,
-                    Speed = 3.5f,
+                    Speed = 3.6f,
                     ExpReward = 50,
                     GoldReward = 150,
                     SpawnKillThreshold = 100,
@@ -625,10 +625,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_golem",
                     Category = MonsterCategory.FinalBoss,
                     StagesAppearing = new[] { 1 },
-                    MaxHP = 3500f,
-                    Strength = 30f,
+                    MaxHP = 4200f,
+                    Strength = 48f,
                     Endurance = 18f,
-                    Speed = 3.0f,
+                    Speed = 3.2f,
                     ExpReward = 100,
                     GoldReward = 200,
                     SpawnKillThreshold = 250,
@@ -648,10 +648,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_bone_gargoyle",
                     Category = MonsterCategory.MiniBoss,
                     StagesAppearing = new[] { 2 },
-                    MaxHP = 2400f,
-                    Strength = 28f,
+                    MaxHP = 2800f,
+                    Strength = 46f,
                     Endurance = 14f,
-                    Speed = 4.2f,
+                    Speed = 4.3f,
                     ExpReward = 80,
                     GoldReward = 250,
                     SpawnKillThreshold = 150,
@@ -671,10 +671,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_grim_reaper",
                     Category = MonsterCategory.FinalBoss,
                     StagesAppearing = new[] { 2 },
-                    MaxHP = 4500f,
-                    Strength = 40f,
+                    MaxHP = 5600f,
+                    Strength = 64f,
                     Endurance = 20f,
-                    Speed = 4.5f,
+                    Speed = 4.6f,
                     ExpReward = 200,
                     GoldReward = 400,
                     SpawnKillThreshold = 350,
@@ -695,10 +695,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_guardian_fire",
                     Category = MonsterCategory.MiniBoss,
                     StagesAppearing = new[] { 3 },
-                    MaxHP = 3600f,
-                    Strength = 45f,
+                    MaxHP = 4200f,
+                    Strength = 62f,
                     Endurance = 22f,
-                    Speed = 4.0f,
+                    Speed = 4.1f,
                     ExpReward = 150,
                     GoldReward = 350,
                     SpawnKillThreshold = 200,
@@ -719,10 +719,10 @@ namespace GrindAndGlory
                     PortraitSprite = "Sprites/boss_herald_of_death",
                     Category = MonsterCategory.FinalBoss,
                     StagesAppearing = new[] { 3 },
-                    MaxHP = 6500f,
-                    Strength = 55f,
+                    MaxHP = 8000f,
+                    Strength = 82f,
                     Endurance = 28f,
-                    Speed = 4.6f,
+                    Speed = 4.7f,
                     ExpReward = 500,
                     GoldReward = 1000,
                     SpawnKillThreshold = 500,
@@ -809,52 +809,53 @@ namespace GrindAndGlory
         };
 
         /// <summary>
-        /// Công thức tính sát thương Vũ khí chính / Vũ khí phụ (Phần 3.1):
-        /// Sát thương = (Chỉ số cơ bản của Vũ khí + Chỉ số Strength/Magic của nhân vật) x (1 + 0,2 x Cấp độ Vũ khí) x Hệ số kỹ năng Cường Lực
+        /// Công thức tính sát thương Vũ khí chính / Vũ khí phụ (Đã cân bằng):
+        /// Sát thương = (Base Vũ khí + ATK Nhân vật * 0.80) * (1 + 0.14 * (Cấp Vũ khí - 1)) * Hệ số Cường Lực (+12% / +24%)
         /// </summary>
         public static float CalculateWeaponDamage(float weaponBaseStat, float heroStrengthOrMagic, int weaponLevel, int cuongLucSkillLevel)
         {
             int effectiveLevel = Mathf.Max(1, weaponLevel);
             float cuongLucMultiplier = 1.0f;
-            if (cuongLucSkillLevel == 1) cuongLucMultiplier = 1.15f;
-            else if (cuongLucSkillLevel >= 2) cuongLucMultiplier = 1.30f;
+            if (cuongLucSkillLevel == 1) cuongLucMultiplier = 1.12f;
+            else if (cuongLucSkillLevel >= 2) cuongLucMultiplier = 1.24f;
 
-            return (weaponBaseStat + heroStrengthOrMagic) * (1.0f + 0.2f * effectiveLevel) * cuongLucMultiplier;
+            return (weaponBaseStat + heroStrengthOrMagic * 0.80f) * (1.0f + 0.14f * (effectiveLevel - 1)) * cuongLucMultiplier;
         }
 
         /// <summary>
-        /// Công thức tính sát thương nhân vật nhận vào khi bị quái vật hoặc Boss tấn công (Phần 3.1):
-        /// Sát thương nhận vào = Tối thiểu 1, hoặc bằng: Sát thương của Quái vật - (Chỉ số Endurance của nhân vật x 0,8)
+        /// Công thức tính sát thương nhân vật nhận vào (Đã cân bằng có sàn xuyên giáp tối thiểu 30%):
+        /// Sát thương nhận vào = Max(1, Max(MonsterStrength * 0.30, MonsterStrength - Endurance * 0.55))
         /// </summary>
         public static float CalculateDamageTaken(float monsterStrength, float heroEndurance)
         {
-            float raw = monsterStrength - (heroEndurance * 0.8f);
-            return Mathf.Max(1.0f, raw);
+            float armorReduced = monsterStrength - (heroEndurance * 0.55f);
+            float armorPenFloor = monsterStrength * 0.30f;
+            return Mathf.Max(1.0f, Mathf.Max(armorPenFloor, armorReduced));
         }
 
         /// <summary>
-        /// Các mốc EXP tích lũy cần có để nhân vật lên cấp (Đã điều chỉnh chậm lại ~30 EXP/cấp đầu trận, ~30-40s chiến đấu mỗi cấp):
-        /// - Level 1 - 5: 30 EXP mỗi level (Các mốc EXP: 30 - 60 - 90 - 120 - 150)
-        /// - Level 5 - 10: 60 EXP mỗi level (Các mốc EXP: 210 - 270 - 330 - 390 - 450)
-        /// - Level 10 - 20: 100 EXP mỗi level (Các mốc EXP: 550 - 650 - ... - 1450)
-        /// - Level 20 - 30: 180 EXP mỗi level (Các mốc EXP: 1630 - 1810 - ... - 3250)
+        /// Các mốc EXP tích lũy cần có để nhân vật lên cấp (Đã cân bằng nhịp độ tăng cấp qua 3 màn):
+        /// - Level 1 - 5: 45 EXP/cấp (45, 90, 135, 180, 225)
+        /// - Level 5 - 10: 95 EXP/cấp (320, 415, 510, 605, 700)
+        /// - Level 10 - 15: 160 EXP/cấp (860, 1020, 1180, 1340, 1500)
+        /// - Level 15 - 30+: 250 EXP/cấp (1750 .. 5250)
         /// </summary>
         public static int GetCumulativeExpThreshold(int milestoneIndex)
         {
             if (milestoneIndex <= 0) return 0;
             if (milestoneIndex <= 5)
             {
-                return milestoneIndex * 30; // 30, 60, 90, 120, 150
+                return milestoneIndex * 45; // 45, 90, 135, 180, 225
             }
             if (milestoneIndex <= 10)
             {
-                return 150 + (milestoneIndex - 5) * 60; // 210, 270, 330, 390, 450
+                return 225 + (milestoneIndex - 5) * 95; // 320, 415, 510, 605, 700
             }
-            if (milestoneIndex <= 20)
+            if (milestoneIndex <= 15)
             {
-                return 450 + (milestoneIndex - 10) * 100; // 550 .. 1450
+                return 700 + (milestoneIndex - 10) * 160; // 860 .. 1500
             }
-            return 1450 + (milestoneIndex - 20) * 180; // 1630 .. 3250+
+            return 1500 + (milestoneIndex - 15) * 250; // 1750 .. 5250+
         }
 
         public static int GetIncrementalExpForLevel(int currentLevel)

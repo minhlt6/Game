@@ -22,10 +22,10 @@ MonoBehaviour:
     PortraitSprite: Sprites/boss_bone_gargoyle
     Category: 2
     StagesAppearing: 02000000i
-    MaxHP: 2400
-    Strength: 28
+    MaxHP: 2800
+    Strength: 46
     Endurance: 14
-    Speed: 4.2
+    Speed: 4.3
     ExpReward: 80
     GoldReward: 250
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Lao v\u1ED3 t\u1ED1c \u0111\u1ED9 cao / Ch\xE9m g\xE2y ch\u1EA3y m\xE1u"

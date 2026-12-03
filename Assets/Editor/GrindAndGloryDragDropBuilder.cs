@@ -335,39 +335,39 @@ namespace GrindAndGlory.Editor
 
             // Create Tile Palette using official GridPaletteUtility.CreateNewPalette
             string palettePath = "Assets/Palettes/GrindAndGlory_TerrainPalette.prefab";
+            string savedPalettePath = null;
             if (AssetDatabase.LoadAssetAtPath<GameObject>(palettePath) != null)
             {
-                AssetDatabase.DeleteAsset(palettePath);
+                savedPalettePath = palettePath;
+            }
+            else
+            {
+                GameObject paletteGo = GridPaletteUtility.CreateNewPalette(
+                    "Assets/Palettes",
+                    "GrindAndGlory_TerrainPalette",
+                    GridLayout.CellLayout.Rectangle,
+                    GridPalette.CellSizing.Manual,
+                    new Vector3(2f, 2f, 0f),
+                    GridLayout.CellSwizzle.XYZ,
+                    TransparencySortMode.Default,
+                    new Vector3(0f, 0f, 1f));
+                if (paletteGo != null) savedPalettePath = AssetDatabase.GetAssetPath(paletteGo);
             }
 
-            GameObject paletteGo = GridPaletteUtility.CreateNewPalette(
-                "Assets/Palettes",
-                "GrindAndGlory_TerrainPalette",
-                GridLayout.CellLayout.Rectangle,
-                GridPalette.CellSizing.Manual,
-                new Vector3(2f, 2f, 0f),
-                GridLayout.CellSwizzle.XYZ,
-                TransparencySortMode.Default,
-                new Vector3(0f, 0f, 1f));
-
-            if (paletteGo != null)
+            if (!string.IsNullOrEmpty(savedPalettePath))
             {
-                string savedPalettePath = AssetDatabase.GetAssetPath(paletteGo);
-                if (!string.IsNullOrEmpty(savedPalettePath))
+                GameObject contents = PrefabUtility.LoadPrefabContents(savedPalettePath);
+                Tilemap palTm = contents.GetComponentInChildren<Tilemap>();
+                if (palTm != null)
                 {
-                    GameObject contents = PrefabUtility.LoadPrefabContents(savedPalettePath);
-                    Tilemap palTm = contents.GetComponentInChildren<Tilemap>();
-                    if (palTm != null)
+                    for (int s = 1; s <= 3; s++)
                     {
-                        for (int s = 1; s <= 3; s++)
-                        {
-                            palTm.SetTile(new Vector3Int((s - 1) * 2, 0, 0), tiles[$"S{s}_Ground"]);
-                            palTm.SetTile(new Vector3Int((s - 1) * 2 + 1, 0, 0), tiles[$"S{s}_Path"]);
-                        }
+                        palTm.SetTile(new Vector3Int((s - 1) * 2, 0, 0), tiles[$"S{s}_Ground"]);
+                        palTm.SetTile(new Vector3Int((s - 1) * 2 + 1, 0, 0), tiles[$"S{s}_Path"]);
                     }
-                    PrefabUtility.SaveAsPrefabAsset(contents, savedPalettePath);
-                    PrefabUtility.UnloadPrefabContents(contents);
                 }
+                PrefabUtility.SaveAsPrefabAsset(contents, savedPalettePath);
+                PrefabUtility.UnloadPrefabContents(contents);
             }
 
             AssetDatabase.SaveAssets();
@@ -754,6 +754,7 @@ namespace GrindAndGlory.Editor
             tempUi.InitializeUI(tempMgr, forceRebuildHierarchy: true);
 
             GameObject canvasRoot = tempUi.MasterCanvas.gameObject;
+            tempUi.MasterCanvas.worldCamera = null;
             string uiPrefabPath = "Assets/Prefabs/UI/Canvas_GrindAndGloryUI.prefab";
             GameObject savedCanvas = PrefabUtility.SaveAsPrefabAsset(canvasRoot, uiPrefabPath);
 
@@ -845,6 +846,7 @@ namespace GrindAndGlory.Editor
             // Chỉ tạo DefeatPanel (Game Over) + EventBanner — kéo thả chỉnh sửa trực tiếp trên Scene View!
             uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.GameOverOnly);
             uiComp.SetEditorActivePanel(GameFlowState.Defeat);
+            Canvas.ForceUpdateCanvases();
 
             EditorUtility.SetDirty(sysObj);
             EditorUtility.SetDirty(uiComp);
@@ -888,6 +890,7 @@ namespace GrindAndGlory.Editor
             // Chỉ tạo 3 Panel Menu (MainMenuPanel, PreGameSetupPanel, MerchantShopPanel) + EventBanner
             uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.MenuOnly);
             uiComp.SetEditorActivePanel(GameFlowState.MainMenu);
+            Canvas.ForceUpdateCanvases();
 
             EditorUtility.SetDirty(sysObj);
             EditorUtility.SetDirty(uiComp);
@@ -954,9 +957,10 @@ namespace GrindAndGlory.Editor
 
             mgr.SetInspectorReferences(masterDb, cam, audioMgr, mapBuilder, uiComp, GameFlowState.Playing, defaultHero, stageNumber);
 
-            // Chỉ tạo 5 Panel chiến đấu (HUD, LevelUp, Pause, Victory, Defeat) + EventBanner — không lẫn UI Menu!
+            // Chỉ tạo 4 Panel chiến đấu (HUD, LevelUp, Pause, Victory) + EventBanner — không lẫn UI Menu/GameOver!
             uiComp.InitializeUI(mgr, forceRebuildHierarchy: true, scope: UISceneScope.GameplayOnly);
             uiComp.SetEditorActivePanel(GameFlowState.Playing);
+            Canvas.ForceUpdateCanvases();
 
             EditorUtility.SetDirty(sysObj);
             EditorUtility.SetDirty(uiComp);

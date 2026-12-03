@@ -22,10 +22,10 @@ MonoBehaviour:
     PortraitSprite: Sprites/boss_grim_reaper
     Category: 3
     StagesAppearing: 02000000i
-    MaxHP: 4500
-    Strength: 40
+    MaxHP: 5600
+    Strength: 64
     Endurance: 20
-    Speed: 4.5
+    Speed: 4.6
     ExpReward: 200
     GoldReward: 400
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, L\u01B0\u1EDBt nhanh ch\xE9m l\u01B0\u1EE1i h\xE1i t\u1EED th\u1EA7n g\xE2y ch\u1EA3y m\xE1u (bleeding)"

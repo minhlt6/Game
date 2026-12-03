@@ -23,10 +23,10 @@ MonoBehaviour:
     Category: 1
     StagesAppearing: 03000000i
     MaxHP: 450
-    Strength: 32
+    Strength: 42
     Endurance: 22
     Speed: 4.2
-    ExpReward: 32
+    ExpReward: 11
     GoldReward: 160
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Phun dung nham & Tia l\u1EEDa (flame)"
     HasRangedAttack: 1

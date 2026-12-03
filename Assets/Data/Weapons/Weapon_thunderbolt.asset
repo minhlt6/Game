@@ -19,11 +19,11 @@ MonoBehaviour:
     Category: 3
     IconSprite: Sprites/weapon_thunderbolt
     EffectAnimFolder: thunderbolt
-    Description: "(V\u0169 kh\xED ph\u1EE5 - Ph\xE9p) Gi\xE1ng s\u1EA5m s\xE9t ng\u1EABu nhi\xEAn xu\u1ED1ng c\xE1c m\u1EE5c ti\xEAu qu\xE1i v\u1EADt xung quanh nh\xE2n v\u1EADt."
-    LevelUpNote: "M\u1ED7i c\u1EA5p: +20% s\xE1t th\u01B0\u01A1ng, th\xEAm +1 tia s\xE9t"
-    BaseDamage: 90
-    BaseCooldown: 2.2
-    DamageBonusPerLevel: 0.2
+    Description: "(V\u0169 kh\xED ph\u1EE5 - Ph\xE9p) Gi\xE1ng s\u1EA5m s\xE9t ng\u1EABu nhi\xEAn xu\u1ED1ng c\xE1c m\u1EE5c ti\xEAu qu\xE1i v\u1EADt xung quanh."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, Lv3 & Lv5 th\xEAm tia s\xE9t"
+    BaseDamage: 52
+    BaseCooldown: 2.5
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0
     ExtraProjectilesPerLevel: 1
     CooldownReductionPerLevel: 0

@@ -22,10 +22,10 @@ MonoBehaviour:
     PortraitSprite: Sprites/boss_guardian_fire
     Category: 2
     StagesAppearing: 03000000i
-    MaxHP: 3600
-    Strength: 45
+    MaxHP: 4200
+    Strength: 62
     Endurance: 22
-    Speed: 4
+    Speed: 4.1
     ExpReward: 150
     GoldReward: 350
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Phun c\u1EA7u l\u1EEDa li\xEAn ho\xE0n v\xE0 v\xF2ng l\u1EEDa \u0111\u1ED1t ch\xE1y"

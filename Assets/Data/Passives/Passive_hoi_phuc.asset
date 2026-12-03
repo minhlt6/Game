@@ -17,6 +17,6 @@ MonoBehaviour:
     Id: hoi_phuc
     DisplayName: "H\u1ED3i Ph\u1EE5c"
     IconSprite: Sprites/skill_hoi_phuc
-    DescriptionLv1: "H\u1ED3i Ph\u1EE5c 1: T\u1EF1 \u0111\u1ED9ng h\u1ED3i ph\u1EE5c 2% m\xE1u t\u1ED1i \u0111a m\u1ED7i 3 gi\xE2y trong m\xE0n ch\u01A1i."
-    DescriptionLv2: "H\u1ED3i Ph\u1EE5c 2: T\u1EF1 \u0111\u1ED9ng h\u1ED3i ph\u1EE5c 4% m\xE1u t\u1ED1i \u0111a m\u1ED7i 3 gi\xE2y trong m\xE0n ch\u01A1i."
+    DescriptionLv1: "H\u1ED3i Ph\u1EE5c 1 (H\xFAt Sinh L\u1EF1c): C\u1EE9 ti\xEAu di\u1EC7t \u0111\u1EE7 12 qu\xE1i v\u1EADt s\u1EBD h\u1ED3i 4% m\xE1u t\u1ED1i \u0111a."
+    DescriptionLv2: "H\u1ED3i Ph\u1EE5c 2 (H\xFAt Sinh L\u1EF1c): C\u1EE9 ti\xEAu di\u1EC7t \u0111\u1EE7 12 qu\xE1i v\u1EADt s\u1EBD h\u1ED3i 8% m\xE1u t\u1ED1i \u0111a."
     MaxLevel: 2

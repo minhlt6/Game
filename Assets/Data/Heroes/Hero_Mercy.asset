@@ -23,10 +23,10 @@ MonoBehaviour:
     RoleTitle: "Chi\u1EBFn binh c\u1EADn chi\u1EBFn"
     LoreDescription: "N\u1EEF chi\u1EBFn binh d\u0169ng c\u1EA3m x\u1EE9 Astral, lu\xF4n xung phong ti\u1EBFn l\xEAn ph\xEDa tr\u01B0\u1EDBc v\u1EDBi thanh Ki\u1EBFm \xC1nh S\xE1ng \u0111\u1EC3 b\u1EA3o v\u1EC7 \u0111\u1ED3ng \u0111\u1ED9i."
     StartingWeaponId: weapon_00
-    BaseHP: 150
-    HPPerLevel: 12
+    BaseHP: 130
+    HPPerLevel: 8
     BaseAttack: 18
-    AttackPerLevel: 3
+    AttackPerLevel: 2
     AttackStatLabel: Strength
     BaseEndurance: 12
     EndurancePerLevel: 2

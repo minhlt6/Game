@@ -155,7 +155,10 @@ namespace GrindAndGlory
                 if (player != null && !player.IsDead && Vector2.Distance(transform.position, player.transform.position) <= radius + 0.3f)
                 {
                     if (!fire && !bleed) player.ApplyBossSlow(1.5f);
-                    player.TakeDamageFromMonster(owner.Definition.Strength * (fire ? 0.8f : 1.2f), skill, fire, bleed);
+                    float mult = fire
+                        ? (owner.Definition.Category == MonsterCategory.FinalBoss ? 0.95f : 0.85f)
+                        : (owner.Definition.Category == MonsterCategory.FinalBoss ? (bleed ? 1.45f : 1.40f) : 1.30f);
+                    player.TakeDamageFromMonster(owner.EffectiveStrength * mult, skill, fire, bleed);
                 }
                 CombatAoEEffect.SpawnImpactBurst(transform.position, "Sprites/fx_boss_aoe", tint, radius);
             }

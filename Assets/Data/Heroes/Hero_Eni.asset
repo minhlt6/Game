@@ -23,10 +23,10 @@ MonoBehaviour:
     RoleTitle: "Ph\xF9 th\u1EE7y ki\u1EC3m so\xE1t"
     LoreDescription: "N\u1EEF ph\xF9 th\u1EE7y chuy\xEAn v\u1EC1 ki\u1EC3m so\xE1t kh\xF4ng gian v\xE0 h\u1ED7 tr\u1EE3, c\xF3 v\u1EBB ngo\xE0i nh\u1ECF b\xE9 nh\u01B0ng l\xE0m nh\u1EEFng \u0111i\u1EC1u phi th\u01B0\u1EDDng v\u1EDBi S\xE1ch Ph\xE9p C\u1ED5 \u0110\u1EA1i."
     StartingWeaponId: weapon_06_1
-    BaseHP: 110
-    HPPerLevel: 9
+    BaseHP: 100
+    HPPerLevel: 6
     BaseAttack: 16
-    AttackPerLevel: 2.5
+    AttackPerLevel: 1.8
     AttackStatLabel: Magic/ATK
     BaseEndurance: 8
     EndurancePerLevel: 1.5

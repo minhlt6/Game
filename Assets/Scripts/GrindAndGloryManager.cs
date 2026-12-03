@@ -134,6 +134,8 @@ namespace GrindAndGlory
         [SerializeField] private MapEnvironmentBuilder _mapBuilder;
         [SerializeField] private GrindAndGloryUI _ui;
 
+        public Camera MainCamera => _mainCamera;
+
         public GameFlowState State
         {
             get => _state;
@@ -760,7 +762,8 @@ namespace GrindAndGlory
             }
 
             float scale = 1.0f + Mathf.Min(StageElapsedTime / 60f, 8f) * 0.06f;
-            EnemyController.SpawnMonster(monsterId, spawnPos, scale);
+            float atkScale = 1.0f + Mathf.Min(StageElapsedTime / 60f, 8f) * 0.04f;
+            EnemyController.SpawnMonster(monsterId, spawnPos, scale, atkScale);
         }
 
         private void CheckBossMilestones()
@@ -793,14 +796,16 @@ namespace GrindAndGlory
                 spawnPos = MapEnvironmentBuilder.Instance.ClampAndResolveMovement(spawnPos, 0.7f);
             }
 
-            float lvlBonus = 1.0f + Mathf.Max(0, PlayerController.Instance.CurrentLevel - 1) * 0.14f;
-            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.MiniBossId, spawnPos, 2.6f * lvlBonus);
+            int pLv = Mathf.Max(1, PlayerController.Instance.CurrentLevel);
+            float hpScale = 1.15f + (pLv - 1) * 0.06f;
+            float atkScale = 1.00f + (pLv - 1) * 0.015f;
+            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.MiniBossId, spawnPos, hpScale, atkScale);
 
             string guardId = CurrentStage.RegularMonsterIds[CurrentStage.RegularMonsterIds.Length - 1];
             for (int i = 0; i < 3; i++)
             {
                 Vector2 gOffset = UnityEngine.Random.insideUnitCircle.normalized * 2.4f;
-                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.5f);
+                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.5f, 1.12f);
             }
             if (AudioManager.Instance != null)
             {
@@ -826,14 +831,16 @@ namespace GrindAndGlory
                 spawnPos = MapEnvironmentBuilder.Instance.ClampAndResolveMovement(spawnPos, 0.85f);
             }
 
-            float lvlBonus = 1.0f + Mathf.Max(0, PlayerController.Instance.CurrentLevel - 1) * 0.16f;
-            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.FinalBossId, spawnPos, 3.2f * lvlBonus);
+            int pLv = Mathf.Max(1, PlayerController.Instance.CurrentLevel);
+            float hpScale = 1.30f + (pLv - 1) * 0.07f;
+            float atkScale = 1.05f + (pLv - 1) * 0.015f;
+            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.FinalBossId, spawnPos, hpScale, atkScale);
 
             string guardId = CurrentStage.RegularMonsterIds[CurrentStage.RegularMonsterIds.Length - 1];
             for (int i = 0; i < 4; i++)
             {
                 Vector2 gOffset = UnityEngine.Random.insideUnitCircle.normalized * 2.8f;
-                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.8f);
+                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.8f, 1.20f);
             }
             if (AudioManager.Instance != null)
             {
@@ -848,6 +855,10 @@ namespace GrindAndGlory
         {
             if (enemy == null) return;
             CurrentKills++;
+            if (PlayerController.Instance != null && !PlayerController.Instance.IsDead)
+            {
+                PlayerController.Instance.NotifyEnemyKilled();
+            }
 
             if (enemy.Definition.Category == MonsterCategory.MiniBoss)
             {

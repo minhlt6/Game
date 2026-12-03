@@ -23,10 +23,10 @@ MonoBehaviour:
     Category: 1
     StagesAppearing: 0200000003000000i
     MaxHP: 360
-    Strength: 26
+    Strength: 34
     Endurance: 18
     Speed: 3.8
-    ExpReward: 24
+    ExpReward: 9
     GoldReward: 100
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Xung k\xEDch / L\u1EEDa \u0111\u1ECBa ng\u1EE5c (burn)"
     HasRangedAttack: 0

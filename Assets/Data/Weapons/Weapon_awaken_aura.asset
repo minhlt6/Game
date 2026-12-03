@@ -19,11 +19,11 @@ MonoBehaviour:
     Category: 3
     IconSprite: Sprites/weapon_awaken_aura
     EffectAnimFolder: awaken_aura
-    Description: "(V\u0169 kh\xED ph\u1EE5 - Ph\xE9p) T\u1EA1o v\xF2ng n\u0103ng l\u01B0\u1EE3ng quanh th\xE2n, \u0111\u1ED1t ch\xE1y m\u1ECDi qu\xE1i v\u1EADt ti\u1EBFp c\u1EADn g\u1EA7n."
-    LevelUpNote: "Duy tr\xEC li\xEAn t\u1EE5c | M\u1ED7i c\u1EA5p: +15% s\xE1t th\u01B0\u01A1ng, +12% b\xE1n k\xEDnh"
-    BaseDamage: 35
-    BaseCooldown: 0.5
-    DamageBonusPerLevel: 0.15
+    Description: "(V\u0169 kh\xED ph\u1EE5 - Ph\xE9p) T\u1EA1o v\xF2ng n\u0103ng l\u01B0\u1EE3ng quanh th\xE2n, thi\xEAu \u0111\u1ED1t qu\xE1i v\u1EADt ti\u1EBFp c\u1EADn g\u1EA7n."
+    LevelUpNote: "Duy tr\xEC li\xEAn t\u1EE5c | M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, +12% b\xE1n k\xEDnh"
+    BaseDamage: 20
+    BaseCooldown: 0.6
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0.12
     ExtraProjectilesPerLevel: 0
     CooldownReductionPerLevel: 0

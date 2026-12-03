@@ -214,45 +214,46 @@ namespace GrindAndGlory.Editor
             HeroDefinition eni = GameDatabase.GetHero(HeroId.Eni);
 
             AssertTest("TC-HERO-01", "Kiểm tra thông số khởi điểm & tăng trưởng của Mercy (normal_nuri)",
-                mercy.BaseHP == 150f && mercy.HPPerLevel == 12f && mercy.BaseAttack == 18f && mercy.AttackPerLevel == 3f &&
+                mercy.BaseHP == 130f && mercy.HPPerLevel == 8f && mercy.BaseAttack == 18f && mercy.AttackPerLevel == 2f &&
                 mercy.BaseEndurance == 12f && mercy.EndurancePerLevel == 2f && Mathf.Approximately(mercy.BaseSpeed, 4.2f) &&
                 mercy.StartingWeaponId == "weapon_00",
                 $"HP={mercy.BaseHP}(+{mercy.HPPerLevel}), STR={mercy.BaseAttack}(+{mercy.AttackPerLevel}), END={mercy.BaseEndurance}(+{mercy.EndurancePerLevel}), SPD={mercy.BaseSpeed}, Weapon={mercy.StartingWeaponId}");
 
             AssertTest("TC-HERO-02", "Kiểm tra thông số khởi điểm & tăng trưởng của Inirius (normal_durun)",
-                inirius.BaseHP == 100f && inirius.HPPerLevel == 8f && inirius.BaseAttack == 25f && inirius.AttackPerLevel == 4f &&
+                inirius.BaseHP == 90f && inirius.HPPerLevel == 5f && inirius.BaseAttack == 25f && Mathf.Approximately(inirius.AttackPerLevel, 2.5f) &&
                 inirius.BaseEndurance == 6f && inirius.EndurancePerLevel == 1f && Mathf.Approximately(inirius.BaseSpeed, 4.5f) &&
                 inirius.StartingWeaponId == "weapon_04",
                 $"HP={inirius.BaseHP}(+{inirius.HPPerLevel}), MAG={inirius.BaseAttack}(+{inirius.AttackPerLevel}), END={inirius.BaseEndurance}(+{inirius.EndurancePerLevel}), SPD={inirius.BaseSpeed}, Weapon={inirius.StartingWeaponId}");
 
             AssertTest("TC-HERO-03", "Kiểm tra thông số khởi điểm & tăng trưởng của Eni (normal_mokoji)",
-                eni.BaseHP == 110f && eni.HPPerLevel == 9f && eni.BaseAttack == 16f && Mathf.Approximately(eni.AttackPerLevel, 2.5f) &&
+                eni.BaseHP == 100f && eni.HPPerLevel == 6f && eni.BaseAttack == 16f && Mathf.Approximately(eni.AttackPerLevel, 1.8f) &&
                 eni.BaseEndurance == 8f && Mathf.Approximately(eni.EndurancePerLevel, 1.5f) && Mathf.Approximately(eni.BaseSpeed, 4.8f) &&
                 eni.StartingWeaponId == "weapon_06_1",
                 $"HP={eni.BaseHP}(+{eni.HPPerLevel}), MAG={eni.BaseAttack}(+{eni.AttackPerLevel}), END={eni.BaseEndurance}(+{eni.EndurancePerLevel}), SPD={eni.BaseSpeed}, Weapon={eni.StartingWeaponId}");
 
-            // 2. Kiểm thử Công thức Sát thương Vũ khí & Sát thương Nhận vào (Phần 3.1)
-            float dmgMercyLv1 = GameDatabase.CalculateWeaponDamage(65f, 18f, 1, 0); // (65 + 18) * 1.2 * 1.0 = 99.6
-            float dmgMercyLv2CuongLuc2 = GameDatabase.CalculateWeaponDamage(65f, 18f, 2, 2); // (65 + 18) * 1.4 * 1.3 = 151.06
-            AssertTest("TC-MATH-01", "Kiểm tra công thức tính sát thương Vũ khí chính / Vũ khí phụ",
-                Mathf.Abs(dmgMercyLv1 - 99.6f) < 0.01f && Mathf.Abs(dmgMercyLv2CuongLuc2 - 151.06f) < 0.01f,
-                $"Lv1(NoSkill)={dmgMercyLv1:0.00} (Expected 99.60), Lv2(CuongLuc2)={dmgMercyLv2CuongLuc2:0.00} (Expected 151.06)");
+            // 2. Kiểm thử Công thức Sát thương Vũ khí & Sát thương Nhận vào (Đã cân bằng)
+            float dmgMercyLv1 = GameDatabase.CalculateWeaponDamage(38f, 18f, 1, 0); // (38 + 14.4) * 1.0 * 1.0 = 52.4
+            float dmgMercyLv2CuongLuc2 = GameDatabase.CalculateWeaponDamage(38f, 18f, 2, 2); // 52.4 * 1.14 * 1.24 = 74.07264
+            AssertTest("TC-MATH-01", "Kiểm tra công thức tính sát thương Vũ khí chính / Vũ khí phụ sau cân bằng",
+                Mathf.Abs(dmgMercyLv1 - 52.4f) < 0.02f && Mathf.Abs(dmgMercyLv2CuongLuc2 - 74.07f) < 0.05f,
+                $"Lv1(NoSkill)={dmgMercyLv1:0.00} (Expected 52.40), Lv2(CuongLuc2)={dmgMercyLv2CuongLuc2:0.00} (Expected 74.07)");
 
-            float takenFromSlime = GameDatabase.CalculateDamageTaken(6f, 12f); // 6 - 9.6 = -3.6 -> Min 1.0
-            float takenFromGolem = GameDatabase.CalculateDamageTaken(30f, 12f); // 30 - 9.6 = 20.4
-            AssertTest("TC-MATH-02", "Kiểm tra công thức tính sát thương nhân vật nhận vào (kể cả ngưỡng tối thiểu 1)",
-                Mathf.Abs(takenFromSlime - 1.0f) < 0.01f && Mathf.Abs(takenFromGolem - 20.4f) < 0.01f,
-                $"SlimeHit={takenFromSlime:0.0} (Expected 1.0), GolemHit={takenFromGolem:0.0} (Expected 20.4)");
+            float takenFromSlime = GameDatabase.CalculateDamageTaken(11f, 12f); // Max(3.3, 11 - 6.6) = 4.4
+            float takenFloorBoss = GameDatabase.CalculateDamageTaken(48f, 80f); // ArmorReduced = 4.0, Floor 30% = 14.4 -> 14.4
+            float takenMinOne = GameDatabase.CalculateDamageTaken(2f, 30f);     // Min 1.0
+            AssertTest("TC-MATH-02", "Kiểm tra công thức sát thương nhận vào (sàn xuyên giáp 30% cho Boss & tối thiểu 1)",
+                Mathf.Abs(takenFromSlime - 4.4f) < 0.02f && Mathf.Abs(takenFloorBoss - 14.4f) < 0.02f && Mathf.Abs(takenMinOne - 1.0f) < 0.01f,
+                $"SlimeHit={takenFromSlime:0.1} (4.4), GolemVsHighArmor={takenFloorBoss:0.1} (14.4 floor), MinFloor={takenMinOne:0.1}");
 
-            // 3. Kiểm thử các mốc EXP lên cấp (Đã cân bằng nhịp độ tăng cấp ~30 EXP/cấp giai đoạn đầu)
-            int expLv1 = GameDatabase.GetCumulativeExpThreshold(1);   // 30
-            int expLv5 = GameDatabase.GetCumulativeExpThreshold(5);   // 150
-            int expLv10 = GameDatabase.GetCumulativeExpThreshold(10); // 450
-            int expLv20 = GameDatabase.GetCumulativeExpThreshold(20); // 1450
-            int expLv30 = GameDatabase.GetCumulativeExpThreshold(30); // 3250
-            AssertTest("TC-MATH-03", "Kiểm tra các mốc EXP tích lũy từ Level 1 đến Level 30",
-                expLv1 == 30 && expLv5 == 150 && expLv10 == 450 && expLv20 == 1450 && expLv30 == 3250,
-                $"Lv1={expLv1}, Lv5={expLv5}, Lv10={expLv10}, Lv20={expLv20}, Lv30={expLv30}");
+            // 3. Kiểm thử các mốc EXP lên cấp mới (45 / 95 / 160 / 250 EXP)
+            int expLv1 = GameDatabase.GetCumulativeExpThreshold(1);   // 45
+            int expLv5 = GameDatabase.GetCumulativeExpThreshold(5);   // 225
+            int expLv10 = GameDatabase.GetCumulativeExpThreshold(10); // 700
+            int expLv15 = GameDatabase.GetCumulativeExpThreshold(15); // 1500
+            int expLv30 = GameDatabase.GetCumulativeExpThreshold(30); // 5250
+            AssertTest("TC-MATH-03", "Kiểm tra đường cong EXP tích lũy mới từ Level 1 đến Level 30",
+                expLv1 == 45 && expLv5 == 225 && expLv10 == 700 && expLv15 == 1500 && expLv30 == 5250,
+                $"Lv1={expLv1}, Lv5={expLv5}, Lv10={expLv10}, Lv15={expLv15}, Lv30={expLv30}");
 
             // 4. Kiểm thử đầy đủ 9 Vũ khí & 5 Kỹ năng Nội tại
             string[] expectedWeapons = { "weapon_00", "weapon_04", "weapon_06_1", "weapon_02_1", "weapon_05_4", "weapon_08", "hurricane", "thunderbolt", "awaken_aura" };
@@ -261,20 +262,20 @@ namespace GrindAndGlory.Editor
             {
                 if (!GameDatabase.Weapons.ContainsKey(wId)) allWeaponsValid = false;
             }
-            AssertTest("TC-WEAPON-01", "Kiểm tra danh sách 9 Vũ khí (3 Vũ khí chính & 6 Vũ khí phụ)",
+            AssertTest("TC-WEAPON-01", "Kiểm tra danh sách 9 Vũ khí sau cân bằng BaseDamage",
                 allWeaponsValid &&
-                GameDatabase.Weapons["weapon_00"].BaseDamage == 65f &&
-                GameDatabase.Weapons["weapon_04"].BaseDamage == 75f &&
-                GameDatabase.Weapons["weapon_06_1"].BaseDamage == 55f &&
-                GameDatabase.Weapons["weapon_02_1"].BaseDamage == 70f &&
-                GameDatabase.Weapons["weapon_05_4"].BaseDamage == 45f &&
-                GameDatabase.Weapons["weapon_08"].BaseDamage == 95f &&
-                GameDatabase.Weapons["hurricane"].BaseDamage == 60f &&
-                GameDatabase.Weapons["thunderbolt"].BaseDamage == 90f &&
-                GameDatabase.Weapons["awaken_aura"].BaseDamage == 35f,
+                GameDatabase.Weapons["weapon_00"].BaseDamage == 38f &&
+                GameDatabase.Weapons["weapon_04"].BaseDamage == 44f &&
+                GameDatabase.Weapons["weapon_06_1"].BaseDamage == 34f &&
+                GameDatabase.Weapons["weapon_02_1"].BaseDamage == 42f &&
+                GameDatabase.Weapons["weapon_05_4"].BaseDamage == 26f &&
+                GameDatabase.Weapons["weapon_08"].BaseDamage == 56f &&
+                GameDatabase.Weapons["hurricane"].BaseDamage == 36f &&
+                GameDatabase.Weapons["thunderbolt"].BaseDamage == 52f &&
+                GameDatabase.Weapons["awaken_aura"].BaseDamage == 20f,
                 $"Total Weapons = {GameDatabase.Weapons.Count}/9");
 
-            AssertTest("TC-SKILL-01", "Kiểm tra danh sách 5 Kỹ năng Nội tại (Cường Lực, Thần Tốc, Giáp Cứng, Hồi Phục, Từ Trường)",
+            AssertTest("TC-SKILL-01", "Kiểm tra danh sách 5 Kỹ năng Nội tại (Cường Lực, Thần Tốc, Giáp Cứng, Hồi Phục Hút Sinh Lực, Từ Trường)",
                 GameDatabase.PassiveSkills.Count == 5 &&
                 GameDatabase.PassiveSkills.ContainsKey("cuong_luc") &&
                 GameDatabase.PassiveSkills.ContainsKey("than_toc") &&
@@ -284,24 +285,24 @@ namespace GrindAndGlory.Editor
                 $"Total Passive Skills = {GameDatabase.PassiveSkills.Count}/5");
 
             // 5. Kiểm thử 7 Quái thường, 3 Mini Boss, 3 Final Boss và 3 Màn chơi
-            AssertTest("TC-MOB-01", "Kiểm tra thông số 7 nhóm Quái thường (Loại 1) ở cả 3 màn chơi",
-                GameDatabase.Monsters["slime"].MaxHP == 100f &&
-                GameDatabase.Monsters["goblin"].MaxHP == 180f &&
-                GameDatabase.Monsters["wild_boar"].MaxHP == 240f &&
-                GameDatabase.Monsters["skeleton"].MaxHP == 280f &&
-                GameDatabase.Monsters["vampire_bat"].MaxHP == 250f &&
-                GameDatabase.Monsters["gargoyle"].MaxHP == 360f &&
-                GameDatabase.Monsters["lava_slime"].MaxHP == 450f,
-                "Slime(100), Goblin(180), Boar(240), Skeleton(280), Bat(250), Gargoyle(360), LavaSlime(450)");
+            AssertTest("TC-MOB-01", "Kiểm tra thông số 7 nhóm Quái thường (MaxHP, Strength & ExpReward đã cân bằng)",
+                GameDatabase.Monsters["slime"].MaxHP == 100f && GameDatabase.Monsters["slime"].Strength == 11f &&
+                GameDatabase.Monsters["goblin"].MaxHP == 180f && GameDatabase.Monsters["goblin"].ExpReward == 3 &&
+                GameDatabase.Monsters["wild_boar"].MaxHP == 240f && GameDatabase.Monsters["wild_boar"].ExpReward == 5 &&
+                GameDatabase.Monsters["skeleton"].MaxHP == 280f && GameDatabase.Monsters["skeleton"].ExpReward == 5 &&
+                GameDatabase.Monsters["vampire_bat"].MaxHP == 250f && GameDatabase.Monsters["vampire_bat"].ExpReward == 6 &&
+                GameDatabase.Monsters["gargoyle"].MaxHP == 360f && GameDatabase.Monsters["gargoyle"].ExpReward == 9 &&
+                GameDatabase.Monsters["lava_slime"].MaxHP == 450f && GameDatabase.Monsters["lava_slime"].ExpReward == 11,
+                "Slime(100/11), Goblin(180), Boar(240), Skeleton(280), Bat(250), Gargoyle(360), LavaSlime(450/Exp11)");
 
-            AssertTest("TC-BOSS-01", "Kiểm tra thông số & điều kiện Kill Count của 3 Mini Boss (Loại 2) và 3 Final Boss (Loại 3)",
-                GameDatabase.Monsters["boss_goblin"].MaxHP == 1500f && GameDatabase.Monsters["boss_goblin"].SpawnKillThreshold == 100 &&
-                GameDatabase.Monsters["boss_golem"].MaxHP == 3500f && GameDatabase.Monsters["boss_golem"].SpawnKillThreshold == 250 &&
-                GameDatabase.Monsters["boss_bone_gargoyle"].MaxHP == 2400f && GameDatabase.Monsters["boss_bone_gargoyle"].SpawnKillThreshold == 150 &&
-                GameDatabase.Monsters["boss_grim_reaper"].MaxHP == 4500f && GameDatabase.Monsters["boss_grim_reaper"].SpawnKillThreshold == 350 &&
-                GameDatabase.Monsters["boss_guardian_fire"].MaxHP == 3600f && GameDatabase.Monsters["boss_guardian_fire"].SpawnKillThreshold == 200 &&
-                GameDatabase.Monsters["boss_herald_of_death"].MaxHP == 6500f && GameDatabase.Monsters["boss_herald_of_death"].SpawnKillThreshold == 500,
-                "Stage1(100/250), Stage2(150/350), Stage3(200/500) verified");
+            AssertTest("TC-BOSS-01", "Kiểm tra thông số Máu, Sát thương & Kill Count của 3 Mini Boss và 3 Final Boss sau cân bằng",
+                GameDatabase.Monsters["boss_goblin"].MaxHP == 1800f && GameDatabase.Monsters["boss_goblin"].Strength == 34f && GameDatabase.Monsters["boss_goblin"].SpawnKillThreshold == 100 &&
+                GameDatabase.Monsters["boss_golem"].MaxHP == 4200f && GameDatabase.Monsters["boss_golem"].Strength == 48f && GameDatabase.Monsters["boss_golem"].SpawnKillThreshold == 250 &&
+                GameDatabase.Monsters["boss_bone_gargoyle"].MaxHP == 2800f && GameDatabase.Monsters["boss_bone_gargoyle"].Strength == 46f && GameDatabase.Monsters["boss_bone_gargoyle"].SpawnKillThreshold == 150 &&
+                GameDatabase.Monsters["boss_grim_reaper"].MaxHP == 5600f && GameDatabase.Monsters["boss_grim_reaper"].Strength == 64f && GameDatabase.Monsters["boss_grim_reaper"].SpawnKillThreshold == 350 &&
+                GameDatabase.Monsters["boss_guardian_fire"].MaxHP == 4200f && GameDatabase.Monsters["boss_guardian_fire"].Strength == 62f && GameDatabase.Monsters["boss_guardian_fire"].SpawnKillThreshold == 200 &&
+                GameDatabase.Monsters["boss_herald_of_death"].MaxHP == 8000f && GameDatabase.Monsters["boss_herald_of_death"].Strength == 82f && GameDatabase.Monsters["boss_herald_of_death"].SpawnKillThreshold == 500,
+                "Stage1(1800/4200), Stage2(2800/5600), Stage3(4200/8000) verified");
 
             // 6. Kiểm thử Tài nguyên (Sprites, Animations, Audio, VFX) trong Resources
             bool allHeroAnimsLoaded =
@@ -359,68 +360,76 @@ namespace GrindAndGlory.Editor
             GameObject testPlayerObj = new GameObject("TestPlayer");
             PlayerController testPlayer = testPlayerObj.AddComponent<PlayerController>();
             testPlayer.InitializeHero(HeroId.Mercy);
-            testPlayer.GainExp(30); // Level 1 -> Level 2
+            testPlayer.GainExp(45); // Level 1 -> Level 2 (ngưỡng mới 45 EXP)
             var choices = testPlayer.GenerateUpgradeChoices();
             testPlayer.ApplyUpgradeOption(choices[0]);
             bool hasHeldWeapon = testPlayer.transform.Find("MountedWeaponsRoot") != null;
             int northEdgeSorting = MapEnvironmentBuilder.GetEntitySortingOrder(16f, 2);
 
-            AssertTest("TC-LOOP-01", "Kiểm tra vòng lặp nhận EXP -> Lên cấp (Level Up) -> Cầm Vũ khí trên tay & SortingOrder an toàn mọi vị trí",
+            AssertTest("TC-LOOP-01", "Kiểm tra vòng lặp nhận EXP (45 EXP) -> Lên cấp -> Cầm Vũ khí trên tay & SortingOrder an toàn mọi vị trí",
                 testPlayer.CurrentLevel == 2 && choices.Count == 3 && hasHeldWeapon && northEdgeSorting > 0,
                 $"Player reached Lv.{testPlayer.CurrentLevel}, HeldWeapon={hasHeldWeapon}, NorthY16Sort={northEdgeSorting} (> Ground -10000)");
 
             // 8. Kiểm thử Nâng cấp Vũ khí từ Lv.1 -> Lv.5 và giới hạn Max Level 5
-            testPlayer.InitializeHero(HeroId.Mercy); // Reset Lv.1 (STR=18, weapon_00 Lv.1)
-            float dmgW1 = testPlayer.GetComputedWeaponDamage("weapon_00"); // (65+18)*1.2 = 99.6
+            testPlayer.InitializeHero(HeroId.Mercy); // Reset Lv.1 (STR=18, weapon_00 Lv.1, Base=38)
+            float dmgW1 = testPlayer.GetComputedWeaponDamage("weapon_00"); // (38 + 18*0.8)*1.0 = 52.4
             for (int k = 0; k < 6; k++) testPlayer.EquipOrUpgradeWeapon("weapon_00"); // Upgrade to max Lv.5
             int maxWeaponLv = testPlayer.GetWeaponLevel("weapon_00");
-            float dmgW5 = testPlayer.GetComputedWeaponDamage("weapon_00"); // (65+18)*(1 + 0.2*5) = 83 * 2.0 = 166.0
-            AssertTest("TC-UPG-01", "Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (giới hạn tối đa Lv.5 & sát thương tăng đúng công thức)",
-                maxWeaponLv == 5 && Mathf.Abs(dmgW1 - 99.6f) < 0.01f && Mathf.Abs(dmgW5 - 166.0f) < 0.01f,
-                $"Weapon Lv={maxWeaponLv}/5, Dmg Lv1={dmgW1:F1} -> Dmg Lv5={dmgW5:F1}");
+            float dmgW5 = testPlayer.GetComputedWeaponDamage("weapon_00"); // 52.4 * (1 + 0.14*4) = 52.4 * 1.56 = 81.744
+            AssertTest("TC-UPG-01", "Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (giới hạn tối đa Lv.5 & sát thương tăng đúng công thức mới)",
+                maxWeaponLv == 5 && Mathf.Abs(dmgW1 - 52.4f) < 0.02f && Mathf.Abs(dmgW5 - 81.744f) < 0.05f,
+                $"Weapon Lv={maxWeaponLv}/5, Dmg Lv1={dmgW1:F1} -> Dmg Lv5={dmgW5:F2}");
 
-            // 9. Kiểm thử Nâng cấp 5 Kỹ năng Nội tại (Lv.1 -> Lv.2)
-            testPlayer.EquipOrUpgradePassive("cuong_luc"); // Lv.1 (+15%)
-            testPlayer.EquipOrUpgradePassive("cuong_luc"); // Lv.2 (+30%)
+            // 9. Kiểm thử Nâng cấp 5 Kỹ năng Nội tại (Lv.1 -> Lv.2, kèm Hồi Phục Hút Sinh Lực mỗi 12 kills)
+            testPlayer.EquipOrUpgradePassive("cuong_luc"); // Lv.1 (+12%)
+            testPlayer.EquipOrUpgradePassive("cuong_luc"); // Lv.2 (+24%)
             testPlayer.EquipOrUpgradePassive("cuong_luc"); // Should cap at Lv.2
             testPlayer.EquipOrUpgradePassive("giap_cung"); // Lv.1 (+5 END)
             testPlayer.EquipOrUpgradePassive("giap_cung"); // Lv.2 (+10 END)
             testPlayer.EquipOrUpgradePassive("than_toc");  // Lv.1 (+10% SPD)
             testPlayer.EquipOrUpgradePassive("tu_truong"); // Lv.1 (+30% Magnet)
+            testPlayer.EquipOrUpgradePassive("hoi_phuc");  // Lv.1 (4% MaxHP per 12 kills)
 
-            float dmgW5CuongLuc2 = testPlayer.GetComputedWeaponDamage("weapon_00"); // 166.0 * 1.30 = 215.8
+            float dmgW5CuongLuc2 = testPlayer.GetComputedWeaponDamage("weapon_00"); // 81.744 * 1.24 = 101.36256
             float effEnd = testPlayer.GetEffectiveEndurance(); // 12 + 10 = 22
             float effSpd = testPlayer.GetEffectiveMoveSpeed(); // 4.2 * 1.10 = 4.62
             float effMag = testPlayer.GetPickupMagnetRadius(); // 2.4 * 1.30 = 3.12
-            AssertTest("TC-UPG-02", "Kiểm tra nâng cấp Kỹ năng Nội tại Lv.1 -> Lv.2 (Cường Lực +30%, Giáp Cứng +10 END, Thần Tốc +10%, Từ Trường +30%)",
+
+            testPlayer.TakeDamageFromMonster(60f, "SustainTest");
+            float hpBeforeKills = testPlayer.CurrentHP;
+            for (int k = 0; k < 12; k++) testPlayer.NotifyEnemyKilled();
+            bool onKillHealed = testPlayer.CurrentHP > hpBeforeKills;
+
+            AssertTest("TC-UPG-02", "Kiểm tra Kỹ năng Nội tại Lv.1 -> Lv.2 (Cường Lực +24%, Giáp Cứng +10 END, Thần Tốc +10%, Từ Trường +30%, Hồi Phục mỗi 12 kills)",
                 testPlayer.GetPassiveLevel("cuong_luc") == 2 &&
-                Mathf.Abs(dmgW5CuongLuc2 - 215.8f) < 0.05f &&
+                Mathf.Abs(dmgW5CuongLuc2 - 101.36f) < 0.08f &&
                 Mathf.Abs(effEnd - 22.0f) < 0.01f &&
                 Mathf.Abs(effSpd - 4.62f) < 0.01f &&
-                Mathf.Abs(effMag - 3.12f) < 0.01f,
-                $"Dmg(CL2)={dmgW5CuongLuc2:F1}, END(GC2)={effEnd:F1}, SPD(TT1)={effSpd:F2}, Magnet(TT1)={effMag:F2}");
+                Mathf.Abs(effMag - 3.12f) < 0.01f &&
+                onKillHealed,
+                $"Dmg(CL2)={dmgW5CuongLuc2:F2}, END(GC2)={effEnd:F1}, SPD(TT1)={effSpd:F2}, OnKillHeal={hpBeforeKills:0.0}->{testPlayer.CurrentHP:0.0}");
 
-            // 10. Kiểm thử 4 Vật phẩm rơi (energy_capsules, redball, item_egg, item_box)
+            // 10. Kiểm thử 4 Vật phẩm rơi (energy_capsules, redball +15%, item_egg +25%, item_box +1 cấp)
             testPlayer.InitializeHero(HeroId.Mercy);
-            testPlayer.TakeDamageFromMonster(60f, "TestHit"); // Reduce HP below Max
+            testPlayer.TakeDamageFromMonster(80f, "TestHit"); // Reduce HP below Max
             float hpAfterHit = testPlayer.CurrentHP;
             DropItemController redDrop = DropItemController.SpawnDrop(Vector2.zero, DropItemType.RedBall, 0, 0);
-            testPlayer.CollectDropItem(redDrop); // +30% MaxHP (+45 HP)
+            testPlayer.CollectDropItem(redDrop); // +15% MaxHP
             float hpAfterRed = testPlayer.CurrentHP;
             UnityEngine.Object.DestroyImmediate(redDrop.gameObject);
 
             DropItemController eggDrop = DropItemController.SpawnDrop(Vector2.zero, DropItemType.ItemEgg, 0, 0);
-            testPlayer.CollectDropItem(eggDrop); // +50% MaxHP + Speed Buff
+            testPlayer.CollectDropItem(eggDrop); // +25% MaxHP + Speed Buff
             bool hasEggSpeedBuff = testPlayer.EggSpeedBuffRemaining > 0f;
             UnityEngine.Object.DestroyImmediate(eggDrop.gameObject);
 
             DropItemController boxDrop = DropItemController.SpawnDrop(Vector2.zero, DropItemType.ItemBox, 0, 150);
-            testPlayer.CollectDropItem(boxDrop); // Instant +1..2 Weapon Levels
+            testPlayer.CollectDropItem(boxDrop); // Instant +1 Weapon Level
             int weaponLvAfterChest = testPlayer.GetWeaponLevel("weapon_00");
             UnityEngine.Object.DestroyImmediate(boxDrop.gameObject);
 
-            AssertTest("TC-DROP-01", "Kiểm tra thu thập 4 loại Vật phẩm rơi (RedBall +30% HP, ItemEgg +50% HP & Tăng tốc, ItemBox nâng cấp Vũ khí)",
-                hpAfterRed > hpAfterHit && hasEggSpeedBuff && weaponLvAfterChest >= 2,
+            AssertTest("TC-DROP-01", "Kiểm tra thu thập 4 loại Vật phẩm rơi sau cân bằng (RedBall +15% HP, ItemEgg +25% HP & Tăng tốc, ItemBox +1 cấp Vũ khí)",
+                hpAfterRed > hpAfterHit && hasEggSpeedBuff && weaponLvAfterChest == 2,
                 $"HP: {hpAfterHit:0}->{hpAfterRed:0}, EggSpeedBuff={hasEggSpeedBuff}, WeaponLvAfterBox={weaponLvAfterChest}");
 
             // 11. Kiểm thử Hiệu ứng Trạng thái (Status Effects: Freezing, Burn, Bleed & Cleanse)
@@ -435,23 +444,23 @@ namespace GrindAndGlory.Editor
 
             AssertTest("TC-STATUS-01", "Kiểm tra hiệu ứng trạng thái chiến đấu (Làm chậm Freezing, Bỏng lửa Burn, Chảy máu Bleed & Thanh tẩy)",
                 statusApplied && statusCleansed,
-                $"Applied={statusApplied}, CleansedOnDashOrHeal={statusCleansed}");
+                $"Applied={statusApplied}, CleansedOnHeal={statusCleansed}");
 
             // 12. Kiểm thử Hệ thống Thương gia xứ Astral (Merchant Shop Permanent Upgrades)
             PlayerPrefs.SetInt("GG_Shop_HP", 2);  // +40 HP
-            PlayerPrefs.SetInt("GG_Shop_ATK", 2); // +6 ATK
+            PlayerPrefs.SetInt("GG_Shop_ATK", 2); // +4 ATK (đã cân bằng +2 ATK/cấp)
             PlayerPrefs.SetInt("GG_Shop_END", 2); // +4 END
             PlayerPrefs.SetInt("GG_Shop_SPD", 2); // +0.30 SPD
             testPlayer.InitializeHero(HeroId.Mercy);
             bool shopStatsOk =
-                Mathf.Approximately(testPlayer.MaxHP, 190f) &&
-                Mathf.Approximately(testPlayer.BaseAttackStat, 24f) &&
+                Mathf.Approximately(testPlayer.MaxHP, 170f) &&
+                Mathf.Approximately(testPlayer.BaseAttackStat, 22f) &&
                 Mathf.Approximately(testPlayer.BaseEnduranceStat, 16f) &&
                 Mathf.Abs(testPlayer.BaseSpeedStat - 4.5f) < 0.01f;
 
-            AssertTest("TC-SHOP-01", "Kiểm tra Thương gia xứ Astral (Merchant Shop) cộng chỉ số khởi điểm vĩnh viễn cho Nhân vật",
+            AssertTest("TC-SHOP-01", "Kiểm tra Thương gia xứ Astral (Merchant Shop) cộng chỉ số khởi điểm vĩnh viễn sau cân bằng",
                 shopStatsOk,
-                $"Mercy w/ Shop Lv2: HP={testPlayer.MaxHP}(150+40), STR={testPlayer.BaseAttackStat}(18+6), END={testPlayer.BaseEnduranceStat}(12+4), SPD={testPlayer.BaseSpeedStat:F1}(4.2+0.3)");
+                $"Mercy w/ Shop Lv2: HP={testPlayer.MaxHP}(130+40), STR={testPlayer.BaseAttackStat}(18+4), END={testPlayer.BaseEnduranceStat}(12+4), SPD={testPlayer.BaseSpeedStat:F1}(4.2+0.3)");
 
             // Restore original PlayerPrefs
             PlayerPrefs.SetInt("GG_Shop_HP", oldShopHp);

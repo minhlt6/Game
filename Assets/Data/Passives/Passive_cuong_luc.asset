@@ -17,6 +17,6 @@ MonoBehaviour:
     Id: cuong_luc
     DisplayName: "C\u01B0\u1EDDng L\u1EF1c"
     IconSprite: Sprites/skill_cuong_luc
-    DescriptionLv1: "C\u01B0\u1EDDng L\u1EF1c 1: T\u0103ng +15% s\xE1t th\u01B0\u01A1ng \u0111\u1EA7u ra cho to\xE0n b\u1ED9 v\u0169 kh\xED ch\xEDnh v\xE0 v\u0169 kh\xED ph\u1EE5."
-    DescriptionLv2: "C\u01B0\u1EDDng L\u1EF1c 2: T\u0103ng +30% s\xE1t th\u01B0\u01A1ng \u0111\u1EA7u ra cho to\xE0n b\u1ED9 v\u0169 kh\xED ch\xEDnh v\xE0 v\u0169 kh\xED ph\u1EE5."
+    DescriptionLv1: "C\u01B0\u1EDDng L\u1EF1c 1: T\u0103ng +12% s\xE1t th\u01B0\u01A1ng \u0111\u1EA7u ra cho to\xE0n b\u1ED9 v\u0169 kh\xED ch\xEDnh v\xE0 v\u0169 kh\xED ph\u1EE5."
+    DescriptionLv2: "C\u01B0\u1EDDng L\u1EF1c 2: T\u0103ng +24% s\xE1t th\u01B0\u01A1ng \u0111\u1EA7u ra cho to\xE0n b\u1ED9 v\u0169 kh\xED ch\xEDnh v\xE0 v\u0169 kh\xED ph\u1EE5."
     MaxLevel: 2

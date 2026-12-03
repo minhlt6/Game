@@ -157,9 +157,10 @@ namespace GrindAndGlory
             EnsureEventSystem();
 
             // Nếu trên Scene ĐÃ CÓ SẴN Canvas_GrindAndGloryUI (MainMenu / Stage / GameOver),
-            // giữ nguyên 100% bố cục kéo thả người dùng đã sửa — chỉ gắn sự kiện click cho các Button!
+            // giữ nguyên 100% bố cục kéo thả người dùng đã sửa — chỉ đồng bộ Camera & gắn sự kiện click cho các Button!
             if (!forceRebuildHierarchy && _canvas != null && (_mainMenuPanel != null || _hudPanel != null || _defeatPanel != null))
             {
+                ConfigureCanvasForSceneCamera();
                 if (_hudPanel != null) EnsureOffscreenIndicators();
                 WireAllButtonListeners();
                 RefreshStateUI();
@@ -412,15 +413,34 @@ namespace GrindAndGlory
             // Đặt Canvas làm đối tượng gốc (Root GameObject) trên Hierarchy để người dùng dễ click chọn và kéo thả!
             GameObject canvasObj = new GameObject("Canvas_GrindAndGloryUI");
             _canvas = canvasObj.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 100;
+            ConfigureCanvasForSceneCamera();
 
             CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
             canvasObj.AddComponent<GraphicRaycaster>();
+        }
+
+        /// <summary>
+        /// Gắn Canvas trực tiếp vào Main Camera (Screen Space - Camera) để khung UI tự thu nhỏ
+        /// và khớp khít đúng khung Camera ngay trong Scene View, đồng thời luôn vẽ trên cùng mọi sprite/thanh máu.
+        /// </summary>
+        public void ConfigureCanvasForSceneCamera(Camera targetCamera = null)
+        {
+            if (_canvas == null) return;
+
+            Camera cam = targetCamera != null
+                ? targetCamera
+                : (_manager != null && _manager.MainCamera != null ? _manager.MainCamera : Camera.main);
+            if (cam == null) cam = FindAnyObjectByType<Camera>();
+
+            _canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            _canvas.worldCamera = cam;
+            _canvas.planeDistance = 5f;
+            _canvas.sortingOrder = 20000;
         }
 
         // ==================== 1. MAIN MENU PANEL ====================
@@ -594,7 +614,7 @@ namespace GrindAndGlory
             _merchantGoldText = CreateText(box.transform, "GoldBalance", "Vàng hiện có: 300 Gold",
                 new Vector2(85f, 85f), new Vector2(520f, 42f), 26, new Color(1f, 0.88f, 0.2f), FontStyle.Bold, TextAnchor.MiddleLeft);
 
-            string[] titles = { "Giáp Sinh Mệnh (+20 HP Khởi điểm)", "Đá Cường Hóa (+3 Sức Tấn Công)", "Khiên Astral (+2 Endurance / Giáp)", "Giày Gió (+0.15 Tốc độ di chuyển)" };
+            string[] titles = { "Giáp Sinh Mệnh (+20 HP Khởi điểm)", "Đá Cường Hóa (+2 Sức Tấn Công)", "Khiên Astral (+2 Endurance / Giáp)", "Giày Gió (+0.15 Tốc độ di chuyển)" };
             string[] icons = { "Sprites/skill_hoi_phuc", "Sprites/skill_cuong_luc", "Sprites/skill_giap_cung", "Sprites/skill_than_toc" };
 
             _shopLevelTexts = new Text[4];

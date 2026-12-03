@@ -22,10 +22,10 @@ MonoBehaviour:
     PortraitSprite: Sprites/boss_goblin
     Category: 2
     StagesAppearing: 01000000i
-    MaxHP: 1500
-    Strength: 20
+    MaxHP: 1800
+    Strength: 34
     Endurance: 10
-    Speed: 3.5
+    Speed: 3.6
     ExpReward: 50
     GoldReward: 150
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Qu\u0103ng r\xECu l\u1EDBn / Qu\u1EA5t r\u1EC5 c\xE2y di\u1EC7n r\u1ED9ng"

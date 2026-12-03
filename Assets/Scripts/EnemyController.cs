@@ -15,6 +15,8 @@ namespace GrindAndGlory
         public MonsterDefinition Definition;
         public float CurrentHP;
         public float MaxHP;
+        public float AttackScale { get; private set; } = 1.0f;
+        public float EffectiveStrength => Definition != null ? Definition.Strength * AttackScale : 10f;
         public bool IsDead;
 
         [SerializeField] private SpriteRenderer _spriteRenderer;
@@ -42,6 +44,9 @@ namespace GrindAndGlory
         private float _bossWindup;
         private Vector2 _bossTarget;
         private int _bossCastIndex;
+        private int _bossPatternStep;
+        private string _lastHitWeaponId;
+        private float _lastHitTime = -10f;
 
         public void SetInspectorMonsterConfig(MonsterDataAsset asset, string monsterId, SpriteRenderer sr, SpriteAnimator anim, GameObject hpRoot, Transform hpFill)
         {
@@ -64,14 +69,15 @@ namespace GrindAndGlory
                 {
                     def = (_monsterDataAsset != null && _monsterDataAsset.Data != null) ? _monsterDataAsset.Data : GameDatabase.Monsters["slime"];
                 }
-                InitializeEnemyRuntime(def, Mathf.Max(0.1f, _presetDifficultyScale));
+                InitializeEnemyRuntime(def, Mathf.Max(0.1f, _presetDifficultyScale), 1.0f);
             }
         }
 
-        public void InitializeEnemyRuntime(MonsterDefinition def, float difficultyScale = 1.0f)
+        public void InitializeEnemyRuntime(MonsterDefinition def, float difficultyScale = 1.0f, float attackScale = 1.0f)
         {
             _initializedByCode = true;
             Definition = def;
+            AttackScale = Mathf.Max(0.5f, attackScale);
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
             if (_spriteRenderer == null) _spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
             _spriteRenderer.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y);
@@ -88,13 +94,13 @@ namespace GrindAndGlory
 
             MaxHP = def.MaxHP * difficultyScale;
             CurrentHP = MaxHP;
-            _specialAttackTimer = def.Category == MonsterCategory.Regular ? UnityEngine.Random.Range(1.8f, 3.5f) : 1.2f;
+            _specialAttackTimer = def.Category == MonsterCategory.Regular ? UnityEngine.Random.Range(1.8f, 3.5f) : 1.0f;
 
             CreateWorldHealthBar(def.Category != MonsterCategory.Regular);
             if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
         }
 
-        public static EnemyController SpawnMonster(string monsterId, Vector2 position, float difficultyScale = 1.0f)
+        public static EnemyController SpawnMonster(string monsterId, Vector2 position, float difficultyScale = 1.0f, float attackScale = 1.0f)
         {
             if (!GameDatabase.Monsters.TryGetValue(monsterId, out MonsterDefinition def))
             {
@@ -119,7 +125,7 @@ namespace GrindAndGlory
                 enemy = go.AddComponent<EnemyController>();
             }
 
-            enemy.InitializeEnemyRuntime(def, difficultyScale);
+            enemy.InitializeEnemyRuntime(def, difficultyScale, attackScale);
             return enemy;
         }
 
@@ -243,8 +249,8 @@ namespace GrindAndGlory
             float moveSpeed = Definition.Speed * baseSpeedFactor * speedMult;
             if (Definition.Category != MonsterCategory.Regular)
             {
-                moveSpeed = Mathf.Min(Definition.Speed * (_isEnraged ? 0.82f : 0.72f), player.BaseSpeedStat * 0.78f) * speedMult;
-                if (dist < 2.2f) moveSpeed = 0f;
+                moveSpeed = Mathf.Min(Definition.Speed * (_isEnraged ? 0.96f : 0.85f), player.BaseSpeedStat * (_isEnraged ? 0.94f : 0.85f)) * speedMult;
+                if (dist < 0.95f) moveSpeed = 0f;
             }
 
             if (_chargeDurationTimer > 0f)
@@ -279,12 +285,12 @@ namespace GrindAndGlory
                 _animator.Play("run", true, false);
             }
 
-            float hitRange = Definition.Category == MonsterCategory.Regular ? 0.72f : 1.25f;
+            float hitRange = Definition.Category == MonsterCategory.Regular ? 0.72f : 1.35f;
             if (dist <= hitRange && _contactCooldown <= 0f)
             {
                 _contactCooldown = Definition.Category == MonsterCategory.Regular ? 0.75f : 0.55f;
                 if (_animator != null) _animator.PlayOneShot("attack", "run");
-                float contactStr = Definition.Category == MonsterCategory.Regular ? Definition.Strength : Definition.Strength * (_isEnraged ? 1.55f : 1.30f);
+                float contactStr = Definition.Category == MonsterCategory.Regular ? EffectiveStrength : EffectiveStrength * (_isEnraged ? 1.50f : 1.25f);
                 player.TakeDamageFromMonster(contactStr, Definition.DisplayName, Definition.AppliesBurn, Definition.AppliesBleed);
             }
 
@@ -299,25 +305,32 @@ namespace GrindAndGlory
         {
             if (Definition.Category != MonsterCategory.Regular)
             {
-                _bossTarget = player.transform.position;
-                _bossWindup = _isEnraged ? 0.7f : 0.9f;
-                float stagePace = Definition.Id == "boss_guardian_fire" || Definition.Id == "boss_herald_of_death" ? 0.4f
+                _bossPatternStep++;
+                float stagePace = Definition.Id == "boss_guardian_fire" || Definition.Id == "boss_herald_of_death" ? 0.35f
                     : Definition.Id == "boss_bone_gargoyle" || Definition.Id == "boss_grim_reaper" ? 0.2f : 0f;
-                float cycle = Definition.Category == MonsterCategory.FinalBoss ? 2.8f : 3.2f;
-                _specialAttackTimer = cycle - stagePace - (_isEnraged ? 0.45f : 0f);
-                if (_animator != null) _animator.PlayOneShot("skill", "idle");
-                BossSkillZone.Spawn(this, _bossTarget, BossSkillRadius(), _bossWindup);
-                return;
+                float cycle = Definition.Category == MonsterCategory.FinalBoss ? 2.2f : 2.6f;
+                _specialAttackTimer = Mathf.Max(1.05f, cycle - stagePace - (_isEnraged ? 0.45f : 0f));
+
+                // Luân phiên nhịp 1: Vòng Telegraph đại chiêu + Bắn đạn tỏa | Nhịp 2: Lao xung kích + Sóng chấn động + Triệu hồi
+                if (_bossPatternStep % 2 == 1)
+                {
+                    _bossTarget = player.transform.position;
+                    _bossWindup = _isEnraged ? 0.65f : 0.85f;
+                    if (_animator != null) _animator.PlayOneShot("skill", "idle");
+                    BossSkillZone.Spawn(this, _bossTarget, BossSkillRadius(), _bossWindup);
+                    return;
+                }
             }
-            float baseCd = Definition.Category == MonsterCategory.FinalBoss ? 1.55f :
-                           (Definition.Category == MonsterCategory.MiniBoss ? 2.0f : 4.2f);
-            if (_isEnraged) baseCd *= 0.68f;
-            _specialAttackTimer = baseCd;
+            else
+            {
+                float baseCd = 4.0f;
+                _specialAttackTimer = baseCd;
+            }
 
             bool isBoss = Definition.Category != MonsterCategory.Regular;
-            float bossDmg = Definition.Strength * (_isEnraged ? 1.45f : 1.25f);
+            float bossDmg = EffectiveStrength * (_isEnraged ? 1.45f : 1.25f);
 
-            if ((Definition.HasChargeAttack || isBoss) && dist > 1.8f && dist < 11.5f)
+            if ((Definition.HasChargeAttack || isBoss) && dist > 1.6f && dist < 12.0f)
             {
                 _chargeDir = dirToPlayer;
                 _chargeDurationTimer = isBoss ? 0.55f : 0.45f;
@@ -340,25 +353,25 @@ namespace GrindAndGlory
                     float offsetAngle = (i - (count - 1) * 0.5f) * spreadStep;
                     float rad = (baseAngle + offsetAngle) * Mathf.Deg2Rad;
                     Vector2 shootDir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-                    CombatProjectile.SpawnEnemyProjectile(transform.position, shootDir, isBoss ? bossDmg : Definition.Strength, Definition.AppliesBurn, Definition.AppliesBleed);
+                    CombatProjectile.SpawnEnemyProjectile(transform.position, shootDir, isBoss ? bossDmg : EffectiveStrength, Definition.AppliesBurn, Definition.AppliesBleed);
                 }
             }
 
-            if ((Definition.HasAoEAttack || isBoss) && dist < 5.5f)
+            if ((Definition.HasAoEAttack || isBoss) && dist < 5.2f)
             {
                 if (_animator != null) _animator.PlayOneShot("skill", "run");
                 float shockRadius = Definition.Category == MonsterCategory.FinalBoss ? (_isEnraged ? 4.0f : 3.4f) : 2.6f;
-                CombatAoEEffect.SpawnBossShockwave(transform.position, shockRadius, bossDmg * 1.2f, Definition.AppliesBurn, Definition.AppliesBleed);
+                CombatAoEEffect.SpawnBossShockwave(transform.position, shockRadius, bossDmg * 1.25f, Definition.AppliesBurn, Definition.AppliesBleed);
             }
 
-            if ((Definition.SummonsMinions || (Definition.Category == MonsterCategory.FinalBoss && _isEnraged)) && ActiveEnemies.Count < 35)
+            if ((Definition.SummonsMinions || (Definition.Category == MonsterCategory.FinalBoss && _isEnraged)) && ActiveEnemies.Count < 32)
             {
                 string minionId = Definition.StagesAppearing != null && Definition.StagesAppearing.Length > 0 && Definition.StagesAppearing[0] == 1 ? "goblin" :
                                   (Definition.StagesAppearing != null && Definition.StagesAppearing.Length > 0 && Definition.StagesAppearing[0] == 2 ? "vampire_bat" : "lava_slime");
                 for (int i = 0; i < 2; i++)
                 {
                     Vector2 offset = UnityEngine.Random.insideUnitCircle.normalized * 2.4f;
-                    SpawnMonster(minionId, (Vector2)transform.position + offset, 1.1f);
+                    SpawnMonster(minionId, (Vector2)transform.position + offset, 1.15f, 1.10f);
                 }
                 FloatingTextPopup.Spawn(transform.position, "TRIỆU HỒI HỘ VỆ!", new Color(1f, 0.35f, 0.2f), 0.16f);
             }
@@ -371,7 +384,7 @@ namespace GrindAndGlory
 
         private void ReleaseBossSkill()
         {
-            _bossRecovery = _isEnraged ? 0.75f : 1.0f;
+            _bossRecovery = _isEnraged ? 0.65f : 0.85f;
             _bossCastIndex++;
             bool fire = Definition.Id == "boss_guardian_fire" || Definition.Id == "boss_herald_of_death";
             bool bleed = Definition.Id == "boss_bone_gargoyle" || Definition.Id == "boss_grim_reaper";
@@ -383,14 +396,17 @@ namespace GrindAndGlory
             {
                 float degrees = radial ? angle + i * 360f / count : angle + (i - (count - 1) * 0.5f) * 16f;
                 Vector2 direction = new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
-                CombatProjectile.SpawnEnemyProjectile(transform.position, direction, Definition.Strength * 1.1f, fire, bleed);
+                CombatProjectile.SpawnEnemyProjectile(transform.position, direction, EffectiveStrength * 1.15f, fire, bleed);
             }
         }
 
         public void ApplySlow(float slowPercent, float duration)
         {
             if (IsDead) return;
-            _slowRatio = Mathf.Clamp(Mathf.Max(_slowRatio, slowPercent), 0f, 0.75f);
+            float effectiveSlow = (Definition != null && Definition.Category != MonsterCategory.Regular)
+                ? slowPercent * 0.50f
+                : slowPercent;
+            _slowRatio = Mathf.Clamp(Mathf.Max(_slowRatio, effectiveSlow), 0f, 0.65f);
             _slowTimer = Mathf.Max(_slowTimer, duration);
 
             if (_freezeVfxObj == null)
@@ -441,12 +457,27 @@ namespace GrindAndGlory
         {
             if (IsDead) return;
 
-            bool isCritical = allowCrit && Application.isPlaying && UnityEngine.Random.value < 0.15f;
-            float critMult = isCritical ? 1.5f : 1.0f;
+            bool isCritical = allowCrit && Application.isPlaying && UnityEngine.Random.value < 0.10f;
+            float critMult = isCritical ? 1.4f : 1.0f;
 
-            float armorMult = Definition.Category == MonsterCategory.FinalBoss ? 0.58f :
-                              (Definition.Category == MonsterCategory.MiniBoss ? 0.68f : 1.0f);
-            float finalDamage = Mathf.Max(1f, rawWeaponDamage * armorMult * critMult);
+            float armorMult = Definition.Category == MonsterCategory.FinalBoss ? 0.45f :
+                              (Definition.Category == MonsterCategory.MiniBoss ? 0.55f : 1.0f);
+
+            float multiHitMult = 1.0f;
+            if (Application.isPlaying && !string.IsNullOrEmpty(sourceWeaponId))
+            {
+                if (sourceWeaponId == _lastHitWeaponId && (Time.time - _lastHitTime) < 0.12f)
+                {
+                    multiHitMult = 0.55f;
+                }
+                else
+                {
+                    _lastHitWeaponId = sourceWeaponId;
+                    _lastHitTime = Time.time;
+                }
+            }
+
+            float finalDamage = Mathf.Max(1f, rawWeaponDamage * armorMult * critMult * multiHitMult);
             CurrentHP -= finalDamage;
 
             if (GrindAndGloryManager.Instance != null)
@@ -516,6 +547,21 @@ namespace GrindAndGlory
             }
         }
 
+        private static int CountActiveHealingDropsOnMap()
+        {
+            int count = 0;
+            var list = DropItemController.ActiveDrops;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var d = list[i];
+                if (d != null && (d.ItemType == DropItemType.RedBall || d.ItemType == DropItemType.ItemEgg))
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         private void Die()
         {
             if (IsDead) return;
@@ -536,14 +582,17 @@ namespace GrindAndGlory
             if (Definition.Category == MonsterCategory.Regular)
             {
                 DropItemController.SpawnDrop(pos, DropItemType.EnergyCapsule, Definition.ExpReward, Definition.GoldReward);
-                float roll = UnityEngine.Random.value;
-                if (roll < 0.08f)
+                if (CountActiveHealingDropsOnMap() < 3)
                 {
-                    DropItemController.SpawnDrop(pos, DropItemType.RedBall, 0, 0);
-                }
-                else if (roll < 0.11f)
-                {
-                    DropItemController.SpawnDrop(pos, DropItemType.ItemEgg, 0, 0);
+                    float roll = UnityEngine.Random.value;
+                    if (roll < 0.022f)
+                    {
+                        DropItemController.SpawnDrop(pos, DropItemType.RedBall, 0, 0);
+                    }
+                    else if (roll < 0.028f)
+                    {
+                        DropItemController.SpawnDrop(pos, DropItemType.ItemEgg, 0, 0);
+                    }
                 }
             }
             else if (Definition.Category == MonsterCategory.MiniBoss)

@@ -22,10 +22,10 @@ MonoBehaviour:
     PortraitSprite: Sprites/boss_herald_of_death
     Category: 3
     StagesAppearing: 03000000i
-    MaxHP: 6500
-    Strength: 55
+    MaxHP: 8000
+    Strength: 82
     Endurance: 28
-    Speed: 4.6
+    Speed: 4.7
     ExpReward: 500
     GoldReward: 1000
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, B\xE3o l\u1EEDa (flame), Thi\xEAn l\xF4i (thunderbolt) & Tri\u1EC7u h\u1ED3i qu\xE1i"

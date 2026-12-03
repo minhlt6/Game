@@ -19,14 +19,14 @@ MonoBehaviour:
     Category: 1
     IconSprite: Sprites/weapon_06_1
     EffectAnimFolder: freezing
-    Description: "(\u0110a m\u1EE5c ti\xEAu - Ph\xE9p) B\u1EAFn tia ma thu\u1EADt theo h\u01B0\u1EDBng di chuy\u1EC3n v\xE0 l\xE0m ch\u1EADm (freezing) k\u1EBB \u0111\u1ECBch."
-    LevelUpNote: "M\u1ED7i c\u1EA5p: +15% s\xE1t th\u01B0\u01A1ng, +10% l\xE0m ch\u1EADm"
-    BaseDamage: 55
-    BaseCooldown: 1
-    DamageBonusPerLevel: 0.15
+    Description: "(\u0110a m\u1EE5c ti\xEAu - Ph\xE9p) B\u1EAFn tia ma thu\u1EADt b\u0103ng gi\xE1 l\xE0m ch\u1EADm k\u1EBB \u0111\u1ECBch."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, +7% l\xE0m ch\u1EADm (t\u1ED1i \u0111a 50%)"
+    BaseDamage: 34
+    BaseCooldown: 1.15
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0
     ExtraProjectilesPerLevel: 0
     CooldownReductionPerLevel: 0
-    SlowPercentBase: 0.25
-    SlowPercentPerLevel: 0.1
+    SlowPercentBase: 0.22
+    SlowPercentPerLevel: 0.07
     IsContinuousAura: 0

@@ -23,10 +23,10 @@ MonoBehaviour:
     Category: 1
     StagesAppearing: 02000000i
     MaxHP: 280
-    Strength: 18
+    Strength: 24
     Endurance: 12
     Speed: 3.6
-    ExpReward: 10
+    ExpReward: 5
     GoldReward: 40
     AttackPatternDescription: "\u0110\xE1nh th\u01B0\u1EDDng, Ch\xE9m ki\u1EBFm / B\u1EAFn t\xEAn t\u1EA7m xa"
     HasRangedAttack: 1

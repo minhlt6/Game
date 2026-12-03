@@ -19,11 +19,11 @@ MonoBehaviour:
     Category: 0
     IconSprite: Sprites/weapon_00
     EffectAnimFolder: 
-    Description: "(\u0110a m\u1EE5c ti\xEAu - V\u1EADt l\xFD) T\u1EF1 \u0111\u1ED9ng ch\xE9m qu\xE9t c\u1EADn chi\u1EBFn theo h\u01B0\u1EDBng di chuy\u1EC3n c\u1EE7a nh\xE2n v\u1EADt."
-    LevelUpNote: "M\u1ED7i c\u1EA5p: +15% s\xE1t th\u01B0\u01A1ng, +10% t\u1EA7m qu\xE9t"
-    BaseDamage: 65
-    BaseCooldown: 1.2
-    DamageBonusPerLevel: 0.15
+    Description: "(\u0110a m\u1EE5c ti\xEAu - V\u1EADt l\xFD) T\u1EF1 \u0111\u1ED9ng ch\xE9m qu\xE9t c\u1EADn chi\u1EBFn k\xE8m ki\u1EBFm kh\xED theo h\u01B0\u1EDBng ng\u1EAFm."
+    LevelUpNote: "M\u1ED7i c\u1EA5p: +14% s\xE1t th\u01B0\u01A1ng, +10% t\u1EA7m qu\xE9t"
+    BaseDamage: 38
+    BaseCooldown: 1.25
+    DamageBonusPerLevel: 0.14
     RangeOrRadiusBonusPerLevel: 0.1
     ExtraProjectilesPerLevel: 0
     CooldownReductionPerLevel: 0

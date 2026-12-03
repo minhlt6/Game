@@ -97,12 +97,12 @@ namespace GrindAndGlory
 
         private float _dashActiveTimer;
         private float _dashCooldownTimer;
-        private const float DashCooldownMax = 1.15f;
+        private const float DashCooldownMax = 1.85f;
         private Vector2 _dashDirection;
         private float _eggSpeedBuffTimer;
         private float _bossSlowTimer;
         public float BossSlowRemaining => Mathf.Max(0f, _bossSlowTimer);
-        private float _regenTimer;
+        private int _hoiPhucKillCounter;
         private float _hurtFlashTimer; private float _contactGraceUntil;
 
         // Monster Burn / Bleed status timers on Player
@@ -146,6 +146,7 @@ namespace GrindAndGlory
             _eggSpeedBuffTimer = 0f;
             _dashCooldownTimer = 0f;
             _dashActiveTimer = 0f;
+            _hoiPhucKillCounter = 0;
             _contactGraceUntil = -1f;
 
             EquippedWeapons.Clear();
@@ -327,7 +328,7 @@ namespace GrindAndGlory
             float prevMax = MaxHP;
 
             MaxHP = HeroDef.BaseHP + HeroDef.HPPerLevel * lvlOffset + shopHp * 20f;
-            BaseAttackStat = HeroDef.BaseAttack + HeroDef.AttackPerLevel * lvlOffset + shopAtk * 3f;
+            BaseAttackStat = HeroDef.BaseAttack + HeroDef.AttackPerLevel * lvlOffset + shopAtk * 2f;
             BaseEnduranceStat = HeroDef.BaseEndurance + HeroDef.EndurancePerLevel * lvlOffset + shopEnd * 2f;
             BaseSpeedStat = HeroDef.BaseSpeed + HeroDef.SpeedPerLevel * lvlOffset + shopSpd * 0.15f;
 
@@ -684,6 +685,34 @@ namespace GrindAndGlory
             RefreshPlayerStatusVfx();
         }
 
+        private void MitigateStatusEffectsOnDash()
+        {
+            _bossSlowTimer = 0f;
+            _playerBurnTimer *= 0.5f;
+            _playerBleedTimer *= 0.5f;
+            if (_playerBurnTimer < 0.25f) _playerBurnTimer = 0f;
+            if (_playerBleedTimer < 0.25f) _playerBleedTimer = 0f;
+            RefreshPlayerStatusVfx();
+        }
+
+        public void NotifyEnemyKilled()
+        {
+            if (IsDead) return;
+            int hoiPhucLv = GetPassiveLevel("hoi_phuc");
+            if (hoiPhucLv <= 0) return;
+
+            _hoiPhucKillCounter++;
+            if (_hoiPhucKillCounter >= 12)
+            {
+                _hoiPhucKillCounter = 0;
+                if (CurrentHP < MaxHP)
+                {
+                    float pct = hoiPhucLv == 1 ? 0.04f : 0.08f;
+                    Heal(MaxHP * pct, true);
+                }
+            }
+        }
+
         private void RefreshPlayerStatusVfx()
         {
             bool active = _playerBurnTimer > 0f || _playerBleedTimer > 0f;
@@ -730,21 +759,35 @@ namespace GrindAndGlory
                 }
             }
 
-            // Status Effect DoT on Player (Burn / Bleed)
+            // Status Effect DoT on Player (Burn / Bleed — có thể rút máu tới 0 HP)
             if (_playerBurnTimer > 0f || _playerBleedTimer > 0f)
             {
+                bool hadBurn = _playerBurnTimer > 0f;
+                bool hadBleed = _playerBleedTimer > 0f;
                 if (_playerBurnTimer > 0f) _playerBurnTimer -= dt;
                 if (_playerBleedTimer > 0f) _playerBleedTimer -= dt;
                 _statusDotTickTimer -= dt;
                 if (_statusDotTickTimer <= 0f)
                 {
                     _statusDotTickTimer = 1.0f;
-                    if (!GodMode && CurrentHP > 5f)
+                    if (!GodMode && CurrentHP > 0f)
                     {
-                        float dotDmg = (_playerBurnTimer > 0f ? 3f : 0f) + (_playerBleedTimer > 0f ? 3f : 0f);
-                        CurrentHP = Mathf.Max(1f, CurrentHP - dotDmg);
+                        float tickPerEffect = Mathf.Max(4f, MaxHP * 0.04f);
+                        float dotDmg = (hadBurn ? tickPerEffect : 0f) + (hadBleed ? tickPerEffect : 0f);
+                        CurrentHP = Mathf.Max(0f, CurrentHP - dotDmg);
                         UpdateWorldHpBar();
                         FloatingTextPopup.Spawn(transform.position, $"-{Mathf.RoundToInt(dotDmg)}", new Color(1f, 0.5f, 0.2f), 0.12f);
+                        if (CurrentHP <= 0f)
+                        {
+                            IsDead = true;
+                            CleanseStatusEffects();
+                            if (_animator != null) _animator.Play("die", false, true);
+                            if (GrindAndGloryManager.Instance != null)
+                            {
+                                GrindAndGloryManager.Instance.OnPlayerDefeated();
+                            }
+                            return;
+                        }
                     }
                 }
                 if (_playerBurnTimer <= 0f && _playerBleedTimer <= 0f)
@@ -778,7 +821,7 @@ namespace GrindAndGlory
                 _dashActiveTimer = 0.25f;
                 _dashCooldownTimer = DashCooldownMax;
                 _dashDirection = LastMoveDirection;
-                CleanseStatusEffects();
+                MitigateStatusEffectsOnDash();
                 if (_animator != null) _animator.PlayOneShot("dash", "run");
                 if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_dash", 0.65f);
                 FloatingTextPopup.Spawn(transform.position, "LƯỚT NÉ!", new Color(0.55f, 0.95f, 1f), 0.12f);
@@ -824,20 +867,7 @@ namespace GrindAndGlory
             // Update Held Weapons & Floating Sub-Weapon Mounts Aiming
             UpdateMountedWeaponsAimAndSorting(dt);
 
-            // 2. Passive Skill: Hồi Phục 1 / 2 (2% / 4% MaxHP every 3 seconds)
-            int hoiPhucLv = GetPassiveLevel("hoi_phuc");
-            if (hoiPhucLv > 0 && CurrentHP < MaxHP)
-            {
-                _regenTimer += dt;
-                if (_regenTimer >= 3.0f)
-                {
-                    _regenTimer = 0f;
-                    float pct = hoiPhucLv == 1 ? 0.02f : 0.04f;
-                    Heal(MaxHP * pct, false);
-                }
-            }
-
-            // 3. Rotate Aura visual
+            // 2. Rotate Aura visual
             if (_auraVisualObj != null && _auraVisualObj.activeSelf)
             {
                 _auraVisualObj.transform.Rotate(0f, 0f, 90f * dt);
@@ -946,14 +976,14 @@ namespace GrindAndGlory
                     Vector2 slashDir = GetSmartTargetDirection(range + 2.5f, true);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_00", slashDir, new Color(1f, 0.92f, 0.45f, 1f));
                     CombatAoEEffect.SpawnSlashArc(origin, slashDir, range, totalDmg, false, 1.8f, "weapon_00");
-                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, slashDir, 13.0f, totalDmg * 0.55f, "Sprites/fx_bullet_gold", 2, 0f, 0f, 1.15f, "", false, "weapon_00");
+                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, slashDir, 13.0f, totalDmg * 0.35f, "Sprites/fx_bullet_gold", 1, 0f, 0f, 1.10f, "", false, "weapon_00");
                     if (_animator != null) _animator.PlayOneShot("attack", "idle");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.55f);
                     break;
                 }
                 case "weapon_04": // Trượng / Súng Nguyên Tố Lửa (Inirius - Fire/Burn)
                 {
-                    int count = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
+                    int count = wLv >= 5 ? 3 : (wLv >= 3 ? 2 : 1);
                     Vector2 aimDir = GetSmartTargetDirection(9.5f, false);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_04", aimDir, new Color(1f, 0.65f, 0.2f, 1f));
                     float baseAng = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
@@ -970,8 +1000,8 @@ namespace GrindAndGlory
                 }
                 case "weapon_06_1": // Sách Phép Cổ Đại (Eni - Freezing)
                 {
-                    float slowPct = wDef.SlowPercentBase + (wLv - 1) * wDef.SlowPercentPerLevel;
-                    int rays = wLv >= 3 ? 2 : 1;
+                    float slowPct = Mathf.Min(0.50f, wDef.SlowPercentBase + (wLv - 1) * wDef.SlowPercentPerLevel);
+                    int rays = wLv >= 4 ? 2 : 1;
                     Vector2 aimDir = GetSmartTargetDirection(9.5f, false);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_06_1", aimDir, new Color(0.55f, 0.95f, 1f, 1f));
                     float baseAng = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
@@ -988,7 +1018,7 @@ namespace GrindAndGlory
                 }
                 case "weapon_02_1": // Súng Tiểu Liên Xuyên Phá / Rìu Chiến
                 {
-                    int bulletCount = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
+                    int bulletCount = wLv >= 5 ? 3 : (wLv >= 3 ? 2 : 1);
                     Vector2 aimDir = GetSmartTargetDirection(9.0f, false);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_02_1", aimDir, new Color(0.45f, 0.9f, 1f, 1f));
                     for (int k = 0; k < bulletCount; k++)
@@ -1000,7 +1030,7 @@ namespace GrindAndGlory
                 }
                 case "weapon_05_4": // Súng Laser Tốc Độ Cao / Phi Tiêu
                 {
-                    int laserCount = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
+                    int laserCount = wLv >= 4 ? 3 : (wLv >= 2 ? 2 : 1);
                     Vector2 aimDir = GetSmartTargetDirection(10.5f, false);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_05_4", aimDir, new Color(0.55f, 1f, 0.45f, 1f));
                     float baseAng = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
@@ -1020,7 +1050,7 @@ namespace GrindAndGlory
                     Vector2 cleaveDir = GetSmartTargetDirection(range + 2.5f, true);
                     Vector2 muzzlePos = TriggerWeaponFireVisual("weapon_08", cleaveDir, new Color(1f, 0.65f, 0.2f, 1f));
                     CombatAoEEffect.SpawnSlashArc(origin, cleaveDir, range, totalDmg, true, 5.2f, "weapon_08");
-                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, cleaveDir, 11.5f, totalDmg * 0.65f, "Sprites/fx_cannon_shell", 4, 0f, 0f, 1.25f, "", true, "weapon_08");
+                    CombatProjectile.SpawnPlayerLinearProjectile(muzzlePos, cleaveDir, 11.5f, totalDmg * 0.40f, "Sprites/fx_cannon_shell", 3, 0f, 0f, 1.20f, "", true, "weapon_08");
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_slash", 0.75f);
                     break;
                 }
@@ -1034,7 +1064,7 @@ namespace GrindAndGlory
                 }
                 case "thunderbolt": // Thiên Lôi
                 {
-                    int strikes = 1 + (wLv - 1) * wDef.ExtraProjectilesPerLevel;
+                    int strikes = wLv >= 5 ? 3 : (wLv >= 3 ? 2 : 1);
                     var enemies = EnemyController.ActiveEnemies;
                     for (int k = 0; k < strikes; k++)
                     {
@@ -1053,7 +1083,7 @@ namespace GrindAndGlory
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_thunder", 0.60f);
                     break;
                 }
-                case "awaken_aura": // Hào Quang Thức Tỉnh (35/s continuous, tick every 0.5s)
+                case "awaken_aura": // Hào Quang Thức Tỉnh (tick every 0.6s)
                 {
                     float tickDmg = totalDmg * 0.5f;
                     float auraRadius = 2.15f * (1f + (wLv - 1) * wDef.RangeOrRadiusBonusPerLevel);
@@ -1079,7 +1109,7 @@ namespace GrindAndGlory
             if (IsDead || GodMode || _dashActiveTimer > 0f || Time.time < _contactGraceUntil) return;
 
             ApplyMonsterStatusEffect(appliesBurn, appliesBleed);
-            _contactGraceUntil = Application.isPlaying ? (Time.time + 0.45f) : -1f;
+            _contactGraceUntil = Application.isPlaying ? (Time.time + 0.35f) : -1f;
             float dmgTaken = GameDatabase.CalculateDamageTaken(monsterStrength, GetEffectiveEndurance());
             CurrentHP = Mathf.Max(0f, CurrentHP - dmgTaken);
             UpdateWorldHpBar();
@@ -1173,32 +1203,29 @@ namespace GrindAndGlory
                     break;
 
                 case DropItemType.RedBall:
-                    // Cầu Sinh Lực 1: Hồi ngay lập tức 30% lượng máu tối đa
+                    // Cầu Sinh Lực 1: Hồi 15% lượng máu tối đa
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_heal", 0.75f);
                     CleanseStatusEffects();
-                    Heal(MaxHP * 0.30f, true);
+                    Heal(MaxHP * 0.15f, true);
                     break;
 
                 case DropItemType.ItemEgg:
-                    // Cầu Sinh Lực 2: Hồi 50% lượng máu và tăng nhẹ tốc độ di chuyển tạm thời
+                    // Cầu Sinh Lực 2: Hồi 25% lượng máu và tăng nhẹ tốc độ di chuyển tạm thời
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_heal", 0.85f);
                     CleanseStatusEffects();
-                    Heal(MaxHP * 0.50f, true);
-                    _eggSpeedBuffTimer = 6.0f;
+                    Heal(MaxHP * 0.25f, true);
+                    _eggSpeedBuffTimer = 5.0f;
                     FloatingTextPopup.Spawn(transform.position + Vector3.up * 0.4f, "TĂNG TỐC!", new Color(0.4f, 0.95f, 1f), 0.14f);
                     break;
 
                 case DropItemType.ItemBox:
-                    // Rương Vũ Khí: Nâng cấp tức thì 1-2 cấp độ cho vũ khí đang có trong Ô trang bị và thưởng Vàng
+                    // Rương Vũ Khí: Nâng cấp tức thì +1 cấp độ cho vũ khí đang có và thưởng Vàng
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_chest", 0.9f);
-                    int levelsToGrant = UnityEngine.Random.Range(1, 3);
-                    for (int i = 0; i < levelsToGrant; i++)
+                    const int levelsToGrant = 1;
+                    if (WeaponOrder.Count > 0)
                     {
-                        if (WeaponOrder.Count > 0)
-                        {
-                            string wId = WeaponOrder[UnityEngine.Random.Range(0, WeaponOrder.Count)];
-                            EquipOrUpgradeWeapon(wId);
-                        }
+                        string wId = WeaponOrder[UnityEngine.Random.Range(0, WeaponOrder.Count)];
+                        EquipOrUpgradeWeapon(wId);
                     }
                     if (GrindAndGloryManager.Instance != null)
                     {

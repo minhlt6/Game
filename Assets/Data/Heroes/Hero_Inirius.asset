@@ -23,13 +23,13 @@ MonoBehaviour:
     RoleTitle: "Ph\xE1p s\u01B0 nguy\xEAn t\u1ED1"
     LoreDescription: "Ph\xE1p s\u01B0 th\xF4ng th\xE1i - b\u1ED9 n\xE3o c\u1EE7a nh\xF3m m\u1EA1o hi\u1EC3m gia, s\u1EDF h\u1EEFu c\xE1c ph\xE9p thu\u1EADt nguy\xEAn t\u1ED1 l\u1EEDa v\xE0 s\u1EA5m s\xE9t c\xF3 s\u1EE9c c\xF4ng ph\xE1 h\u1EE7y di\u1EC7t."
     StartingWeaponId: weapon_04
-    BaseHP: 100
-    HPPerLevel: 8
+    BaseHP: 90
+    HPPerLevel: 5
     BaseAttack: 25
-    AttackPerLevel: 4
+    AttackPerLevel: 2.5
     AttackStatLabel: Magic/ATK
     BaseEndurance: 6
     EndurancePerLevel: 1
     BaseSpeed: 4.5
     SpeedPerLevel: 0.05
-    ProgressionSummary: "Lv1: Tr\u01B0\u1EE3ng Nguy\xEAn T\u1ED1 Lv1 | Lv3: Thi\xEAn L\xF4i / C\u01B0\u1EDDng L\u1EF1c 1 | Lv5: Tr\u01B0\u1EE3ng Nguy\xEAn T\u1ED1 Lv2 (+tia l\u1EEDa) | Lv10: Cu\u1ED3ng Phong / Th\u1EA7n T\u1ED1c 1 | Lv15: H\xE0o Quang Th\u1EE9c T\u1EC9nh / Tr\u01B0\u1EE3ng Lv4"
+    ProgressionSummary: "Lv1: Tr\u01B0\u1EE3ng Nguy\xEAn T\u1ED1 Lv1 | Lv3: Thi\xEAn L\xF4i / C\u01B0\u1EDDng L\u1EF1c 1 | Lv5: Tr\u01B0\u1EE3ng Nguy\xEAn T\u1ED1 Lv2 | Lv10: Cu\u1ED3ng Phong / Th\u1EA7n T\u1ED1c 1 | Lv15: H\xE0o Quang Th\u1EE9c T\u1EC9nh / Tr\u01B0\u1EE3ng Lv4"
