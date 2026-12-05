@@ -1,6 +1,6 @@
 ﻿=====================================================================
 BÁO CÁO KẾT QUẢ KIỂM THỬ & ĐÁNH GIÁ NÂNG CẤP - GRIND AND GLORY (NHÓM 12)
-Thời gian thực thi: 2026-12-03 12:37:43
+Thời gian thực thi: 2026-12-05 08:44:12
 Phiên bản Unity: 6000.6.2f1
 =====================================================================
 [PASS] TC-HERO-01 | Kiểm tra thông số khởi điểm & tăng trưởng của Mercy (normal_nuri) -> HP=130(+8), STR=18(+2), END=12(+2), SPD=4.2, Weapon=weapon_00
@@ -11,7 +11,7 @@ Phiên bản Unity: 6000.6.2f1
 [PASS] TC-MATH-03 | Kiểm tra đường cong EXP tích lũy mới từ Level 1 đến Level 30 -> Lv1=45, Lv5=225, Lv10=700, Lv15=1500, Lv30=5250
 [PASS] TC-WEAPON-01 | Kiểm tra danh sách 9 Vũ khí sau cân bằng BaseDamage -> Total Weapons = 9/9
 [PASS] TC-SKILL-01 | Kiểm tra danh sách 5 Kỹ năng Nội tại (Cường Lực, Thần Tốc, Giáp Cứng, Hồi Phục Hút Sinh Lực, Từ Trường) -> Total Passive Skills = 5/5
-[PASS] TC-MOB-01 | Kiểm tra thông số 7 nhóm Quái thường (MaxHP, Strength & ExpReward đã cân bằng) -> Slime(100/11), Goblin(180), Boar(240), Skeleton(280), Bat(250), Gargoyle(360), LavaSlime(450/Exp11)
+[PASS] TC-MOB-01 | Kiểm tra 7 Quái thường, tần suất sinh quái theo Level & giảm Sát thương/Giáp quái ở các Level đầu -> Lv1(Spawn=1.82s, Max=6, Atk=0.55x, Arm=0.20x) -> Lv10(Spawn=0.61s, Max=28)
 [PASS] TC-BOSS-01 | Kiểm tra thông số Máu, Sát thương & Kill Count của 3 Mini Boss và 3 Final Boss sau cân bằng -> Stage1(1800/4200), Stage2(2800/5600), Stage3(4200/8000) verified
 [PASS] TC-ASSET-01 | Kiểm tra nạp chuỗi Frame hoạt ảnh (Animations) cho Nhân vật, Quái và Boss -> Mercy idle frames=3, KaiserDemon frames=8
 [PASS] TC-ASSET-02 | Kiểm tra nạp tài nguyên Âm thanh (5 bản BGM và 16 hiệu ứng SFX) -> All BGM & SFX AudioClips loaded from Resources/Audio

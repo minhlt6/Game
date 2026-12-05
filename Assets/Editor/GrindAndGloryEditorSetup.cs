@@ -284,8 +284,27 @@ namespace GrindAndGlory.Editor
                 GameDatabase.PassiveSkills.ContainsKey("tu_truong"),
                 $"Total Passive Skills = {GameDatabase.PassiveSkills.Count}/5");
 
-            // 5. Kiểm thử 7 Quái thường, 3 Mini Boss, 3 Final Boss và 3 Màn chơi
-            AssertTest("TC-MOB-01", "Kiểm tra thông số 7 nhóm Quái thường (MaxHP, Strength & ExpReward đã cân bằng)",
+            // 5. Kiểm thử 7 Quái thường, cơ chế sinh quái theo Level & giảm Sát thương/Giáp ở Level đầu
+            StageDefinition stg1 = GameDatabase.GetStage(1);
+            float spawnIvLv1 = GrindAndGloryManager.GetSpawnIntervalForLevel(1, stg1, 1);
+            float spawnIvLv10 = GrindAndGloryManager.GetSpawnIntervalForLevel(10, stg1, 1);
+            int maxMobLv1 = GrindAndGloryManager.GetMaxRegularEnemiesForLevel(1, stg1, 1);
+            int maxMobLv10 = GrindAndGloryManager.GetMaxRegularEnemiesForLevel(10, stg1, 1);
+            GrindAndGloryManager.GetMonsterLevelScaling(1, out float hpS1, out float atkS1, out float armS1);
+            GrindAndGloryManager.GetMonsterLevelScaling(8, out float hpS8, out float atkS8, out float armS8);
+            EnemyController earlyGob = EnemyController.SpawnMonster("goblin", new Vector2(10f, 10f), hpS1, atkS1, armS1);
+            EnemyController lateGob = EnemyController.SpawnMonster("goblin", new Vector2(12f, 10f), hpS8, atkS8, armS8);
+            bool levelScalingValid =
+                spawnIvLv1 > spawnIvLv10 && maxMobLv1 < maxMobLv10 &&
+                atkS1 < 1.0f && armS1 < 1.0f &&
+                earlyGob.EffectiveStrength < lateGob.EffectiveStrength &&
+                earlyGob.EffectiveEndurance < lateGob.EffectiveEndurance &&
+                earlyGob.GetArmorDamageMultiplier() > lateGob.GetArmorDamageMultiplier();
+            UnityEngine.Object.DestroyImmediate(earlyGob.gameObject);
+            UnityEngine.Object.DestroyImmediate(lateGob.gameObject);
+
+            AssertTest("TC-MOB-01", "Kiểm tra 7 Quái thường, tần suất sinh quái theo Level & giảm Sát thương/Giáp quái ở các Level đầu",
+                levelScalingValid &&
                 GameDatabase.Monsters["slime"].MaxHP == 100f && GameDatabase.Monsters["slime"].Strength == 11f &&
                 GameDatabase.Monsters["goblin"].MaxHP == 180f && GameDatabase.Monsters["goblin"].ExpReward == 3 &&
                 GameDatabase.Monsters["wild_boar"].MaxHP == 240f && GameDatabase.Monsters["wild_boar"].ExpReward == 5 &&
@@ -293,7 +312,7 @@ namespace GrindAndGlory.Editor
                 GameDatabase.Monsters["vampire_bat"].MaxHP == 250f && GameDatabase.Monsters["vampire_bat"].ExpReward == 6 &&
                 GameDatabase.Monsters["gargoyle"].MaxHP == 360f && GameDatabase.Monsters["gargoyle"].ExpReward == 9 &&
                 GameDatabase.Monsters["lava_slime"].MaxHP == 450f && GameDatabase.Monsters["lava_slime"].ExpReward == 11,
-                "Slime(100/11), Goblin(180), Boar(240), Skeleton(280), Bat(250), Gargoyle(360), LavaSlime(450/Exp11)");
+                $"Lv1(Spawn={spawnIvLv1:F2}s, Max={maxMobLv1}, Atk={atkS1:F2}x, Arm={armS1:F2}x) -> Lv10(Spawn={spawnIvLv10:F2}s, Max={maxMobLv10})");
 
             AssertTest("TC-BOSS-01", "Kiểm tra thông số Máu, Sát thương & Kill Count của 3 Mini Boss và 3 Final Boss sau cân bằng",
                 GameDatabase.Monsters["boss_goblin"].MaxHP == 1800f && GameDatabase.Monsters["boss_goblin"].Strength == 34f && GameDatabase.Monsters["boss_goblin"].SpawnKillThreshold == 100 &&

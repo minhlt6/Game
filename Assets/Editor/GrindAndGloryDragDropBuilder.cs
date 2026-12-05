@@ -126,8 +126,9 @@ namespace GrindAndGlory.Editor
             }
             foreach (string pp in allPropPaths)
             {
-                SetSpriteImporterSettings(pp, 64f, new Vector2(0.5f, 0.2f), FilterMode.Trilinear);
+                SetSpriteImporterSettings(pp, 64f, new Vector2(0.5f, 0.2f), FilterMode.Point);
             }
+            SetSpriteImporterSettings("Assets/Resources/Sprites/obstacle_shadow.png", 32f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear);
 
             // Hero idle_00 frames (2x HD => 58 * 2 = 116 PPU, pivot 0.5, 0.18)
             foreach (var h in GameDatabase.Heroes)
@@ -384,6 +385,7 @@ namespace GrindAndGlory.Editor
                 foreach (string p in MapEnvironmentBuilder.GetStagePropSprites(s, false)) allPropPaths.Add(p);
             }
 
+            Sprite shadowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Sprites/obstacle_shadow.png");
             foreach (string resPath in allPropPaths)
             {
                 string shortName = Path.GetFileNameWithoutExtension(resPath);
@@ -395,15 +397,31 @@ namespace GrindAndGlory.Editor
                 sr.sprite = sp;
                 sr.sortingOrder = 500;
 
-                if (sp != null && sp.rect.height > 180f)
+                if (sp != null)
                 {
-                    go.transform.localScale = Vector3.one * 0.7f;
+                    if (sp.rect.height > 180f)
+                    {
+                        go.transform.localScale = Vector3.one * 0.75f;
+                    }
+                    else if (sp.rect.height <= 150f && sp.rect.width <= 80f)
+                    {
+                        go.transform.localScale = Vector3.one * 1.25f;
+                    }
                 }
+
+                GameObject shadowObj = new GameObject("ObstacleShadow");
+                shadowObj.transform.SetParent(go.transform, false);
+                shadowObj.transform.localPosition = new Vector3(0f, -0.03f, 0f);
+                SpriteRenderer shadowSr = shadowObj.AddComponent<SpriteRenderer>();
+                shadowSr.sprite = shadowSprite;
+                shadowSr.color = Color.white;
+                shadowSr.sortingOrder = 498;
 
                 CircleCollider2D col = go.AddComponent<CircleCollider2D>();
                 col.radius = 0.72f;
 
                 SceneObstacle so = go.AddComponent<SceneObstacle>();
+                so.SetShadowRenderer(shadowSr);
                 so.IsBoundaryWall = false;
                 so.CollisionRadius = 0.72f;
                 so.SyncVisualAndCollider();
@@ -921,8 +939,9 @@ namespace GrindAndGlory.Editor
             camObj.transform.position = new Vector3(0f, 0f, -10f);
             camObj.AddComponent<AudioListener>();
 
-            // 2. EventSystem
+            // 2. EventSystem (đặt ra ngoài rìa bản đồ để icon Gizmo không đè lên Nhân vật tại (0,0))
             GameObject esObj = new GameObject("EventSystem");
+            esObj.transform.position = new Vector3(-35f, 25f, 0f);
             esObj.AddComponent<EventSystem>();
 #if ENABLE_INPUT_SYSTEM
             esObj.AddComponent<InputSystemUIInputModule>();
@@ -945,8 +964,9 @@ namespace GrindAndGlory.Editor
                 playerInst.transform.position = spawnPt != null ? spawnPt.position : Vector3.zero;
             }
 
-            // 5. GrindAndGlory_GameSystem riêng của Stage này
+            // 5. GrindAndGlory_GameSystem riêng của Stage này (đặt ngoài rìa bản đồ để Gizmo AudioSource không đè lên Nhân vật)
             GameObject sysObj = new GameObject("GrindAndGlory_GameSystem");
+            sysObj.transform.position = new Vector3(-35f, 24f, 0f);
             AudioManager audioMgr = sysObj.AddComponent<AudioManager>();
             MapEnvironmentBuilder mapBuilder = sysObj.AddComponent<MapEnvironmentBuilder>();
             mapBuilder.SetStageMapPrefabs(stageMapPrefabs);

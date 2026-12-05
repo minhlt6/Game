@@ -327,17 +327,17 @@ namespace GrindAndGlory
             {
                 return forBorder
                     ? new[] { "Maps/stage1_prop_00", "Maps/stage1_prop_01", "Maps/stage1_prop_02", "Maps/stage1_prop_03", "Maps/stage1_prop_04" }
-                    : new[] { "Maps/stage1_prop_01", "Maps/stage1_prop_03", "Maps/stage1_prop_04", "Maps/obstacle_03", "Maps/obstacle_09", "Maps/obstacle_10", "Maps/obstacle_14", "Maps/obstacle_24" };
+                    : new[] { "Maps/stage1_prop_00", "Maps/stage1_prop_01", "Maps/stage1_prop_02", "Maps/stage1_prop_03", "Maps/obstacle_03", "Maps/obstacle_11", "Maps/obstacle_36", "Maps/obstacle_39" };
             }
             if (stageNumber == 2)
             {
                 return forBorder
-                    ? new[] { "Maps/stage2_prop_00", "Maps/stage2_prop_01", "Maps/stage2_prop_02", "Maps/obstacle_07", "Maps/obstacle_11" }
-                    : new[] { "Maps/stage2_prop_02", "Maps/stage2_prop_03", "Maps/obstacle_01", "Maps/obstacle_08", "Maps/obstacle_09", "Maps/obstacle_20", "Maps/obstacle_21", "Maps/obstacle_26" };
+                    ? new[] { "Maps/stage2_prop_00", "Maps/stage2_prop_01", "Maps/stage2_prop_02", "Maps/obstacle_20", "Maps/obstacle_26" }
+                    : new[] { "Maps/stage2_prop_02", "Maps/stage2_prop_03", "Maps/obstacle_01", "Maps/obstacle_08", "Maps/obstacle_21", "Maps/obstacle_25", "Maps/obstacle_26", "Maps/obstacle_31" };
             }
             return forBorder
-                ? new[] { "Maps/obstacle_00", "Maps/obstacle_22", "Maps/obstacle_23", "Maps/obstacle_28", "Maps/obstacle_29" }
-                : new[] { "Maps/obstacle_00", "Maps/obstacle_01", "Maps/obstacle_05", "Maps/obstacle_23", "Maps/obstacle_24", "Maps/obstacle_28", "Maps/obstacle_35" };
+                ? new[] { "Maps/obstacle_00", "Maps/obstacle_22", "Maps/obstacle_23", "Maps/obstacle_28", "Maps/obstacle_34" }
+                : new[] { "Maps/obstacle_00", "Maps/obstacle_05", "Maps/obstacle_18", "Maps/obstacle_24", "Maps/obstacle_28", "Maps/obstacle_29", "Maps/obstacle_34" };
         }
 
         private void CreateBoundaryProp(Transform parent, Vector2 pos, string spritePath)

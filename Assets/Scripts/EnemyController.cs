@@ -16,7 +16,9 @@ namespace GrindAndGlory
         public float CurrentHP;
         public float MaxHP;
         public float AttackScale { get; private set; } = 1.0f;
+        public float ArmorScale { get; private set; } = 1.0f;
         public float EffectiveStrength => Definition != null ? Definition.Strength * AttackScale : 10f;
+        public float EffectiveEndurance => Definition != null ? Definition.Endurance * ArmorScale : 0f;
         public bool IsDead;
 
         [SerializeField] private SpriteRenderer _spriteRenderer;
@@ -69,15 +71,19 @@ namespace GrindAndGlory
                 {
                     def = (_monsterDataAsset != null && _monsterDataAsset.Data != null) ? _monsterDataAsset.Data : GameDatabase.Monsters["slime"];
                 }
-                InitializeEnemyRuntime(def, Mathf.Max(0.1f, _presetDifficultyScale), 1.0f);
+
+                int playerLv = PlayerController.Instance != null ? PlayerController.Instance.CurrentLevel : 1;
+                GrindAndGloryManager.GetMonsterLevelScaling(playerLv, out float lvHp, out float lvAtk, out float lvArmor);
+                InitializeEnemyRuntime(def, Mathf.Max(0.1f, _presetDifficultyScale * lvHp), lvAtk, lvArmor);
             }
         }
 
-        public void InitializeEnemyRuntime(MonsterDefinition def, float difficultyScale = 1.0f, float attackScale = 1.0f)
+        public void InitializeEnemyRuntime(MonsterDefinition def, float difficultyScale = 1.0f, float attackScale = 1.0f, float armorScale = 1.0f)
         {
             _initializedByCode = true;
             Definition = def;
-            AttackScale = Mathf.Max(0.5f, attackScale);
+            AttackScale = Mathf.Max(0.35f, attackScale);
+            ArmorScale = Mathf.Max(0.10f, armorScale);
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
             if (_spriteRenderer == null) _spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
             _spriteRenderer.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y);
@@ -100,7 +106,7 @@ namespace GrindAndGlory
             if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
         }
 
-        public static EnemyController SpawnMonster(string monsterId, Vector2 position, float difficultyScale = 1.0f, float attackScale = 1.0f)
+        public static EnemyController SpawnMonster(string monsterId, Vector2 position, float difficultyScale = 1.0f, float attackScale = 1.0f, float armorScale = 1.0f)
         {
             if (!GameDatabase.Monsters.TryGetValue(monsterId, out MonsterDefinition def))
             {
@@ -125,7 +131,7 @@ namespace GrindAndGlory
                 enemy = go.AddComponent<EnemyController>();
             }
 
-            enemy.InitializeEnemyRuntime(def, difficultyScale, attackScale);
+            enemy.InitializeEnemyRuntime(def, difficultyScale, attackScale, armorScale);
             return enemy;
         }
 
@@ -453,6 +459,35 @@ namespace GrindAndGlory
             _knockbackVel += impulse * resist;
         }
 
+        /// <summary>
+        /// Hệ số sát thương nhận vào theo Giáp của quái (EffectiveEndurance = Endurance * ArmorScale):
+        /// - Ở các Level đầu (ArmorScale &lt; 1.0), giáp quái giảm mạnh và quái mềm hơn để người chơi dễ thở với vũ khí Lv.1.
+        /// - Từ Level 5+ (ArmorScale &gt;= 1.0), chỉ số Endurance của quái phát huy tác dụng giảm sát thương rõ rệt.
+        /// </summary>
+        public float GetArmorDamageMultiplier()
+        {
+            if (Definition == null) return 1.0f;
+
+            if (Definition.Category == MonsterCategory.Regular)
+            {
+                float endMitigation = 100f / (100f + EffectiveEndurance * 1.4f);
+                if (ArmorScale < 1.0f)
+                {
+                    float earlySoftnessBonus = Mathf.Lerp(1.14f, 1.0f, Mathf.Clamp01(ArmorScale));
+                    return endMitigation * earlySoftnessBonus;
+                }
+                return endMitigation;
+            }
+
+            float baseBossMult = Definition.Category == MonsterCategory.FinalBoss ? 0.45f : 0.55f;
+            if (ArmorScale < 1.0f)
+            {
+                return Mathf.Lerp(0.75f, baseBossMult, Mathf.Clamp01(ArmorScale));
+            }
+            float extraArmor = Mathf.Max(0f, ArmorScale - 1.0f) * 0.12f;
+            return Mathf.Max(0.38f, baseBossMult - extraArmor);
+        }
+
         public void TakeWeaponDamage(float rawWeaponDamage, bool isCritOrHeavy = false, string sourceWeaponId = null, bool allowCrit = true)
         {
             if (IsDead) return;
@@ -460,8 +495,7 @@ namespace GrindAndGlory
             bool isCritical = allowCrit && Application.isPlaying && UnityEngine.Random.value < 0.10f;
             float critMult = isCritical ? 1.4f : 1.0f;
 
-            float armorMult = Definition.Category == MonsterCategory.FinalBoss ? 0.45f :
-                              (Definition.Category == MonsterCategory.MiniBoss ? 0.55f : 1.0f);
+            float armorMult = GetArmorDamageMultiplier();
 
             float multiHitMult = 1.0f;
             if (Application.isPlaying && !string.IsNullOrEmpty(sourceWeaponId))

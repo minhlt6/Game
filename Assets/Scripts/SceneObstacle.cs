@@ -19,8 +19,14 @@ namespace GrindAndGlory
 
         [SerializeField] private SpriteRenderer _spriteRenderer;
         [SerializeField] private CircleCollider2D _circleCollider;
+        [SerializeField] private SpriteRenderer _baseShadowRenderer;
 
         private Vector3 _lastPos;
+
+        public void SetShadowRenderer(SpriteRenderer shadowRenderer)
+        {
+            _baseShadowRenderer = shadowRenderer;
+        }
 
         private void OnEnable()
         {
@@ -44,9 +50,29 @@ namespace GrindAndGlory
         {
             _lastPos = transform.position;
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
+            int baseSort = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y);
             if (_spriteRenderer != null)
             {
-                _spriteRenderer.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(transform.position.y);
+                _spriteRenderer.sortingOrder = baseSort;
+            }
+
+            if (_baseShadowRenderer == null)
+            {
+                Transform sh = transform.Find("ObstacleShadow");
+                if (sh != null) _baseShadowRenderer = sh.GetComponent<SpriteRenderer>();
+            }
+            if (_baseShadowRenderer != null)
+            {
+                _baseShadowRenderer.gameObject.SetActive(!IsBoundaryWall);
+                if (!IsBoundaryWall)
+                {
+                    _baseShadowRenderer.sortingOrder = baseSort - 2;
+                    float parentScale = Mathf.Max(0.35f, Mathf.Abs(transform.localScale.x));
+                    float worldDiameter = Mathf.Max(1.1f, CollisionRadius * 2.15f);
+                    // obstacle_shadow.png is 64x44 @ 32 PPU => 2.0w x 1.375h at localScale = 1
+                    float s = (worldDiameter / 2.0f) / parentScale;
+                    _baseShadowRenderer.transform.localScale = new Vector3(s, s, 1f);
+                }
             }
 
             if (!IsBoundaryWall)

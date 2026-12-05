@@ -518,7 +518,7 @@ namespace GrindAndGlory
             WeaponDamageBreakdown.Clear();
             _shakeTimer = 0f;
             _pendingLevelUps = 0;
-            _spawnTimer = 0.5f;
+            _spawnTimer = 0.85f;
 
             // 1. Nạp Bản đồ (giữ nguyên chỉnh sửa kéo thả trên Scene nếu đúng màn chơi!)
             if (_mapBuilder != null)
@@ -570,8 +570,8 @@ namespace GrindAndGlory
                 if (_mainCamera != null) _mainCamera.transform.position = snapCam;
             }
 
-            // 3. Sinh đợt quái mở màn xung quanh người chơi
-            for (int i = 0; i < 6; i++)
+            // 3. Sinh đợt quái mở màn nhẹ nhàng ở Level 1 (3 con quái bậc đầu, giảm sát thương & giáp)
+            for (int i = 0; i < 3; i++)
             {
                 SpawnRegularMonsterAroundPlayer();
             }
@@ -674,31 +674,25 @@ namespace GrindAndGlory
             _spawnTimer -= dt;
             if (_spawnTimer <= 0f)
             {
-                float rampDuration = CurrentStage != null && CurrentStage.SpawnRampDurationSeconds > 10f
-                    ? CurrentStage.SpawnRampDurationSeconds : 180f;
-                float initInterval = CurrentStage != null && CurrentStage.InitialSpawnInterval > 0.1f
-                    ? CurrentStage.InitialSpawnInterval : 1.35f;
-                float minInterval = CurrentStage != null && CurrentStage.MinSpawnInterval > 0.1f
-                    ? CurrentStage.MinSpawnInterval : 0.55f;
-                int baseMax = CurrentStage != null && CurrentStage.BaseMaxRegularEnemies > 0
-                    ? CurrentStage.BaseMaxRegularEnemies : 12;
-                int peakMax = CurrentStage != null && CurrentStage.PeakMaxRegularEnemies >= baseMax
-                    ? CurrentStage.PeakMaxRegularEnemies : (26 + SelectedStageNumber * 5);
-
-                float ramp = Mathf.SmoothStep(0f, 1f, StageElapsedTime / rampDuration);
+                int playerLv = PlayerController.Instance != null ? Mathf.Max(1, PlayerController.Instance.CurrentLevel) : 1;
                 bool recovering = PlayerController.Instance != null && PlayerController.Instance.CurrentHP < PlayerController.Instance.MaxHP * 0.3f;
-                int maxRegular = Mathf.RoundToInt(Mathf.Lerp(baseMax, peakMax, ramp));
-                if (recovering || (ActiveBoss != null && !ActiveBoss.IsDead)) maxRegular = Mathf.Max(8, maxRegular / 2);
+
+                int maxRegular = GetMaxRegularEnemiesForLevel(playerLv, CurrentStage, SelectedStageNumber);
+                if (recovering || (ActiveBoss != null && !ActiveBoss.IsDead))
+                {
+                    maxRegular = Mathf.Max(5, maxRegular / 2);
+                }
+
                 if (EnemyController.ActiveEnemies.Count < maxRegular)
                 {
-                    int batch = StageElapsedTime < 25f || recovering ? 1 : (CurrentKills >= CurrentStage.MiniBossKillsRequired ? 3 : 2);
+                    int batch = GetSpawnBatchForLevel(playerLv, recovering);
                     batch = Mathf.Min(batch, maxRegular - EnemyController.ActiveEnemies.Count);
                     for (int i = 0; i < batch; i++)
                     {
                         SpawnRegularMonsterAroundPlayer();
                     }
                 }
-                _spawnTimer = Mathf.Max(minInterval, Mathf.Lerp(initInterval, minInterval, StageElapsedTime / rampDuration));
+                _spawnTimer = GetSpawnIntervalForLevel(playerLv, CurrentStage, SelectedStageNumber);
             }
 
             CheckBossMilestones();
@@ -742,13 +736,100 @@ namespace GrindAndGlory
             _mainCamera.transform.position = _cameraLogicalPos + shakeOffset;
         }
 
+        /// <summary>
+        /// Tính tiến độ nhịp sinh quái theo Level nhân vật (0.0 ở Lv.1 -> 1.0 ở cấp mục tiêu cuối màn: Lv.11 / Lv.13 / Lv.15).
+        /// </summary>
+        public static float GetLevelSpawnProgress(int playerLevel, int stageNumber)
+        {
+            int stg = Mathf.Clamp(stageNumber, 1, 3);
+            int peakLevel = 9 + stg * 2; // Stage 1: Lv.11, Stage 2: Lv.13, Stage 3: Lv.15
+            return Mathf.Clamp01((Mathf.Max(1, playerLevel) - 1f) / Mathf.Max(1f, peakLevel - 1f));
+        }
+
+        /// <summary>
+        /// Khoảng cách thời gian giữa 2 đợt sinh quái tính theo Level của người chơi:
+        /// Đầu trận (Lv.1-3) sinh giãn thưa (~1.55s..1.82s), càng lên cấp cao càng dồn dập về MinSpawnInterval (~0.48s..0.58s).
+        /// </summary>
+        public static float GetSpawnIntervalForLevel(int playerLevel, StageDefinition stage, int fallbackStageNumber = 1)
+        {
+            int stgNum = stage != null ? stage.StageNumber : fallbackStageNumber;
+            float initInterval = (stage != null && stage.InitialSpawnInterval > 0.1f ? stage.InitialSpawnInterval : 1.35f) * 1.35f;
+            float minInterval = stage != null && stage.MinSpawnInterval > 0.1f ? stage.MinSpawnInterval : 0.55f;
+            float progress = Mathf.SmoothStep(0f, 1f, GetLevelSpawnProgress(playerLevel, stgNum));
+            return Mathf.Max(minInterval, Mathf.Lerp(initInterval, minInterval, progress));
+        }
+
+        /// <summary>
+        /// Giới hạn số quái thường tối đa trên sân theo Level nhân vật:
+        /// Khởi điểm chỉ 6-8 con ở Lv.1 để tránh ngợp, tăng mượt theo cấp lên PeakMaxRegularEnemies (31-41 con).
+        /// </summary>
+        public static int GetMaxRegularEnemiesForLevel(int playerLevel, StageDefinition stage, int fallbackStageNumber = 1)
+        {
+            int stgNum = Mathf.Clamp(stage != null ? stage.StageNumber : fallbackStageNumber, 1, 3);
+            int earlyMax = 5 + stgNum; // Lv.1: 6 (Stage 1), 7 (Stage 2), 8 (Stage 3)
+            int peakMax = stage != null && stage.PeakMaxRegularEnemies > earlyMax
+                ? stage.PeakMaxRegularEnemies
+                : (26 + stgNum * 5);
+            float progress = GetLevelSpawnProgress(playerLevel, stgNum);
+            return Mathf.RoundToInt(Mathf.Lerp(earlyMax, peakMax, progress));
+        }
+
+        public static int GetSpawnBatchForLevel(int playerLevel, bool recovering)
+        {
+            if (recovering || playerLevel <= 3) return 1;
+            if (playerLevel <= 7) return 2;
+            if (playerLevel <= 12) return 3;
+            return 4;
+        }
+
+        /// <summary>
+        /// Hệ số Máu, Sát thương & Giáp của quái tính theo Level của nhân vật chơi:
+        /// - Ở các Level đầu (Lv.1 - Lv.4): giảm rõ rệt Sát thương (-45% -> -10%), Giáp (-80% -> -15%) và Máu (-28% -> -4%).
+        /// - Từ Level 5 trở đi: đạt 100% chuẩn và tăng dần theo cấp độ người chơi.
+        /// </summary>
+        public static void GetMonsterLevelScaling(int playerLevel, out float hpScale, out float atkScale, out float armorScale)
+        {
+            int lv = Mathf.Max(1, playerLevel);
+            switch (lv)
+            {
+                case 1:
+                    hpScale = 0.72f;
+                    atkScale = 0.55f;
+                    armorScale = 0.20f;
+                    return;
+                case 2:
+                    hpScale = 0.82f;
+                    atkScale = 0.68f;
+                    armorScale = 0.45f;
+                    return;
+                case 3:
+                    hpScale = 0.90f;
+                    atkScale = 0.80f;
+                    armorScale = 0.70f;
+                    return;
+                case 4:
+                    hpScale = 0.96f;
+                    atkScale = 0.90f;
+                    armorScale = 0.85f;
+                    return;
+                default:
+                    int over = Mathf.Min(lv - 5, 12);
+                    hpScale = 1.00f + over * 0.045f;
+                    atkScale = 1.00f + over * 0.030f;
+                    armorScale = 1.00f + over * 0.035f;
+                    return;
+            }
+        }
+
         private void SpawnRegularMonsterAroundPlayer()
         {
             if (PlayerController.Instance == null || CurrentStage == null) return;
 
+            int playerLv = Mathf.Max(1, PlayerController.Instance.CurrentLevel);
             string[] pool = CurrentStage.RegularMonsterIds;
             int maxIdx = pool.Length - 1;
-            if (CurrentKills < CurrentStage.MiniBossKillsRequired * 0.35f) maxIdx = Mathf.Min(1, pool.Length - 1);
+            if (playerLv <= 2) maxIdx = 0;
+            else if (playerLv <= 4) maxIdx = Mathf.Min(1, pool.Length - 1);
             string monsterId = pool[UnityEngine.Random.Range(0, maxIdx + 1)];
 
             Vector2 playerPos = PlayerController.Instance.transform.position;
@@ -761,9 +842,8 @@ namespace GrindAndGlory
                 spawnPos = MapEnvironmentBuilder.Instance.ClampAndResolveMovement(spawnPos, 0.45f);
             }
 
-            float scale = 1.0f + Mathf.Min(StageElapsedTime / 60f, 8f) * 0.06f;
-            float atkScale = 1.0f + Mathf.Min(StageElapsedTime / 60f, 8f) * 0.04f;
-            EnemyController.SpawnMonster(monsterId, spawnPos, scale, atkScale);
+            GetMonsterLevelScaling(playerLv, out float hpScale, out float atkScale, out float armorScale);
+            EnemyController.SpawnMonster(monsterId, spawnPos, hpScale, atkScale, armorScale);
         }
 
         private void CheckBossMilestones()
@@ -797,15 +877,16 @@ namespace GrindAndGlory
             }
 
             int pLv = Mathf.Max(1, PlayerController.Instance.CurrentLevel);
+            GetMonsterLevelScaling(pLv, out _, out float guardAtkScale, out float lvlArmorScale);
             float hpScale = 1.15f + (pLv - 1) * 0.06f;
-            float atkScale = 1.00f + (pLv - 1) * 0.015f;
-            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.MiniBossId, spawnPos, hpScale, atkScale);
+            float atkScale = pLv < 5 ? Mathf.Lerp(0.75f, 1.00f, (pLv - 1) / 4f) : (1.00f + (pLv - 1) * 0.015f);
+            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.MiniBossId, spawnPos, hpScale, atkScale, lvlArmorScale);
 
             string guardId = CurrentStage.RegularMonsterIds[CurrentStage.RegularMonsterIds.Length - 1];
             for (int i = 0; i < 3; i++)
             {
                 Vector2 gOffset = UnityEngine.Random.insideUnitCircle.normalized * 2.4f;
-                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.5f, 1.12f);
+                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.35f, guardAtkScale * 1.05f, lvlArmorScale);
             }
             if (AudioManager.Instance != null)
             {
@@ -832,15 +913,16 @@ namespace GrindAndGlory
             }
 
             int pLv = Mathf.Max(1, PlayerController.Instance.CurrentLevel);
+            GetMonsterLevelScaling(pLv, out _, out float guardAtkScale, out float lvlArmorScale);
             float hpScale = 1.30f + (pLv - 1) * 0.07f;
-            float atkScale = 1.05f + (pLv - 1) * 0.015f;
-            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.FinalBossId, spawnPos, hpScale, atkScale);
+            float atkScale = pLv < 5 ? Mathf.Lerp(0.80f, 1.05f, (pLv - 1) / 4f) : (1.05f + (pLv - 1) * 0.015f);
+            ActiveBoss = EnemyController.SpawnMonster(CurrentStage.FinalBossId, spawnPos, hpScale, atkScale, lvlArmorScale);
 
             string guardId = CurrentStage.RegularMonsterIds[CurrentStage.RegularMonsterIds.Length - 1];
             for (int i = 0; i < 4; i++)
             {
                 Vector2 gOffset = UnityEngine.Random.insideUnitCircle.normalized * 2.8f;
-                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.8f, 1.20f);
+                EnemyController.SpawnMonster(guardId, spawnPos + gOffset, 1.55f, guardAtkScale * 1.12f, lvlArmorScale);
             }
             if (AudioManager.Instance != null)
             {
