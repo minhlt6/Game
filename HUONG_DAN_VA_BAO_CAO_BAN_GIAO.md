@@ -8,8 +8,8 @@
 
 ## 1. Đánh Giá & Các Hạng Mục Nâng Cấp Sau Khi Hoàn Thành
 
-1. **Cơ chế Ngắm Mục Tiêu Thông Minh (Smart Auto-Aim & Manual Direction Toggle – Phím `T`):**
-   - Các vũ khí tầm xa/phép thuật (`Trượng Nguyên Tố`, `Sách Phép Cổ Đại`, `Phi Tiêu Bóng Đêm`, `Cuồng Phong`, `Rìu Chiến Xoay`) tự động khóa mục tiêu quái vật/Boss gần nhất trong tầm (ưu tiên Boss), giúp người chơi vừa di chuyển né đòn vừa tấn công chính xác. Bấm phím **`T`** để chuyển đổi linh hoạt giữa **Tự động ngắm** và **Đánh theo hướng di chuyển**.
+1. **Cơ chế Ngắm Mục Tiêu 3 Chế Độ Linh Hoạt (Mouse 360° / Smart Auto-Aim / Move Direction – Phím `T`):**
+   - Hỗ trợ 3 chế độ ngắm bắn chuyển đổi tức thì bằng phím **`T`**: **(1) Ngắm theo Con trỏ Chuột 360° (Mặc định)**, **(2) Tự động khóa mục tiêu gần nhất ưu tiên Mini Boss / Final Boss**, và **(3) Bắn theo hướng di chuyển**.
 2. **Hoạt Ảnh Đa Khung Hình (Spine VFX Animations) Cho Vũ Khí, Kỹ Năng & Vật Phẩm:**
    - Kích hoạt chuỗi frame hoạt ảnh thực tế từ bộ Asset Spine cho `Hào Quang Thức Tỉnh (awaken_aura)`, `Cuồng Phong (hurricane)`, `Thiên Lôi (thunderbolt)`, cầu lửa `fire/flame`, hạt kinh nghiệm `energy_capsules` và rương vũ khí `item_box`.
 3. **Hệ Thống Hiệu Ứng Trạng Thái Chiến Đấu (Freezing, Burn, Bleeding & Thanh Tẩy):**

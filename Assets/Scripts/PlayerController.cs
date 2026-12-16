@@ -48,7 +48,9 @@ namespace GrindAndGlory
             set => AimMode = value ? PlayerAimMode.MouseCursor : PlayerAimMode.MoveDirection;
         }
 
-        // Equipped Weapons (Id -> Level 1..5) and Passive Skills (Id -> Level 1..2)
+        public const int MaxWeaponSlots = 6;
+
+        // Equipped Weapons (Id -> Level 1..5, tối đa 6 vũ khí khớp 6 ô HUD) and Passive Skills (Id -> Level 1..2)
         public readonly Dictionary<string, int> EquippedWeapons = new Dictionary<string, int>();
         public readonly List<string> WeaponOrder = new List<string>();
         public readonly Dictionary<string, int> EquippedPassives = new Dictionary<string, int>();
@@ -406,6 +408,7 @@ namespace GrindAndGlory
             }
             else
             {
+                if (WeaponOrder.Count >= MaxWeaponSlots) return;
                 EquippedWeapons[weaponId] = 1;
                 WeaponOrder.Add(weaponId);
                 _weaponCooldownTimers[weaponId] = 0.15f;
@@ -961,8 +964,8 @@ namespace GrindAndGlory
 
         private void FireWeapon(WeaponDefinition wDef, int wLv, int cuongLucLv)
         {
-            // Formula from Section 3.1:
-            // Sát thương = (Chỉ số cơ bản của Vũ khí + Chỉ số Strength/Magic của nhân vật) x (1 + 0,2 x Cấp độ Vũ khí) x Hệ số kỹ năng Cường Lực
+            // Công thức từ Phần 3.1 (đã cân bằng):
+            // Sát thương = (Base Vũ khí + Strength/Magic * 0.80) * (1 + 0.14 * (Cấp độ Vũ khí - 1)) * Hệ số Cường Lực
             float totalDmg = GameDatabase.CalculateWeaponDamage(wDef.BaseDamage, BaseAttackStat, wLv, cuongLucLv);
 
             Vector2 origin = transform.position;
@@ -1219,21 +1222,47 @@ namespace GrindAndGlory
                     break;
 
                 case DropItemType.ItemBox:
-                    // Rương Vũ Khí: Nâng cấp tức thì +1 cấp độ cho vũ khí đang có và thưởng Vàng
+                {
+                    // Rương Vũ Khí: Ưu tiên nâng cấp tức thì +1 cấp độ cho 1 vũ khí đang có chưa đạt Lv.5 và thưởng Vàng
                     if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_chest", 0.9f);
                     const int levelsToGrant = 1;
-                    if (WeaponOrder.Count > 0)
+                    int goldBonus = Mathf.Max(150, drop.GoldValue);
+                    List<string> upgradableWeapons = new List<string>();
+                    for (int i = 0; i < WeaponOrder.Count; i++)
                     {
-                        string wId = WeaponOrder[UnityEngine.Random.Range(0, WeaponOrder.Count)];
+                        string candidateId = WeaponOrder[i];
+                        if (GetWeaponLevel(candidateId) < 5)
+                        {
+                            upgradableWeapons.Add(candidateId);
+                        }
+                    }
+
+                    if (upgradableWeapons.Count > 0)
+                    {
+                        string wId = upgradableWeapons[UnityEngine.Random.Range(0, upgradableWeapons.Count)];
                         EquipOrUpgradeWeapon(wId);
+                        string wName = GameDatabase.Weapons.TryGetValue(wId, out WeaponDefinition wDef) ? wDef.DisplayName : wId;
+                        int newLv = GetWeaponLevel(wId);
+                        if (GrindAndGloryManager.Instance != null)
+                        {
+                            GrindAndGloryManager.Instance.AddGold(goldBonus);
+                            GrindAndGloryManager.Instance.ShowBannerMessage($"MỞ RƯƠNG VŨ KHÍ! {wName} lên Lv.{newLv} (+{levelsToGrant} cấp) & +{goldBonus} Gold!");
+                        }
+                        FloatingTextPopup.Spawn(transform.position, $"RƯƠNG VŨ KHÍ +{levelsToGrant} CẤP!", new Color(1f, 0.85f, 0.2f), 0.16f);
                     }
-                    if (GrindAndGloryManager.Instance != null)
+                    else
                     {
-                        GrindAndGloryManager.Instance.AddGold(Mathf.Max(150, drop.GoldValue));
-                        GrindAndGloryManager.Instance.ShowBannerMessage($"MỞ RƯƠNG VŨ KHÍ! Nâng cấp tức thì +{levelsToGrant} cấp Vũ khí & +{Mathf.Max(150, drop.GoldValue)} Gold!");
+                        int extraGold = goldBonus + 100;
+                        Heal(MaxHP * 0.25f, true);
+                        if (GrindAndGloryManager.Instance != null)
+                        {
+                            GrindAndGloryManager.Instance.AddGold(extraGold);
+                            GrindAndGloryManager.Instance.ShowBannerMessage($"MỞ RƯƠNG VŨ KHÍ! Toàn bộ vũ khí đã tối đa Lv.5 — Thưởng +{extraGold} Gold & hồi 25% HP!");
+                        }
+                        FloatingTextPopup.Spawn(transform.position, $"RƯƠNG VÀNG +{extraGold}G!", new Color(1f, 0.85f, 0.2f), 0.16f);
                     }
-                    FloatingTextPopup.Spawn(transform.position, $"RƯƠNG VŨ KHÍ +{levelsToGrant} CẤP!", new Color(1f, 0.85f, 0.2f), 0.16f);
                     break;
+                }
             }
         }
 
@@ -1260,6 +1289,8 @@ namespace GrindAndGlory
         {
             List<UpgradeOption> pool = new List<UpgradeOption>();
 
+            bool weaponSlotsFull = WeaponOrder.Count >= MaxWeaponSlots;
+
             // Build candidate weapon upgrades
             foreach (var kv in GameDatabase.Weapons)
             {
@@ -1270,6 +1301,7 @@ namespace GrindAndGlory
 
                 int curLv = GetWeaponLevel(w.Id);
                 if (curLv >= 5) continue;
+                if (curLv == 0 && weaponSlotsFull) continue;
 
                 int nextLv = curLv + 1;
                 float nextDmg = GameDatabase.CalculateWeaponDamage(w.BaseDamage, BaseAttackStat, nextLv, GetPassiveLevel("cuong_luc"));
