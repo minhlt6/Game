@@ -1,53 +1,60 @@
 using UnityEngine;
+
 namespace GrindAndGlory
 {
-    // Lightweight visual cues reuse the existing sprite and require no new materials.
+    /// <summary>
+    /// Quản lý bóng đổ dưới chân (GroundShadow đặt sẵn trong Hero Prefab) và sinh Prefab dư ảnh Lướt né (VFX_DashEcho.prefab).
+    /// Không tạo GameObject bằng code lúc chạy.
+    /// </summary>
     public sealed class BattleReadability : MonoBehaviour
     {
-        private SpriteRenderer source;
-        private SpriteRenderer shadow;
-        private float nextEcho;
-        private void Start()
+        [Header("Kéo thả Bóng đổ & Prefab Dư ảnh Lướt né (Inspector)")]
+        [SerializeField] private SpriteRenderer _sourceRenderer;
+        [SerializeField] private SpriteRenderer _groundShadow;
+        [SerializeField] private GameObject _dashEchoPrefab;
+        [SerializeField] private float _echoInterval = 0.045f;
+
+        private float _nextEchoTime;
+
+        private void Awake()
         {
-            source = GetComponent<SpriteRenderer>();
-            var obj = new GameObject("GroundShadow");
-            obj.transform.SetParent(transform, false);
-            obj.transform.localPosition = new Vector3(0.08f, -0.12f, 0f);
-            obj.transform.localScale = new Vector3(1f, 0.35f, 1f);
-            shadow = obj.AddComponent<SpriteRenderer>();
-            shadow.color = new Color(0f, 0f, 0f, 0.3f);
+            if (_sourceRenderer == null) _sourceRenderer = GetComponent<SpriteRenderer>();
+            if (_groundShadow == null)
+            {
+                Transform shadowTr = transform.Find("GroundShadow");
+                if (shadowTr != null) _groundShadow = shadowTr.GetComponent<SpriteRenderer>();
+            }
         }
+
         private void LateUpdate()
         {
-            if (source == null || shadow == null) return;
-            shadow.sprite = source.sprite;
-            shadow.flipX = source.flipX;
-            shadow.sortingOrder = source.sortingOrder - 1;
-            var player = GetComponent<PlayerController>();
+            if (_sourceRenderer == null) return;
+
+            if (_groundShadow != null)
+            {
+                _groundShadow.sprite = _sourceRenderer.sprite;
+                _groundShadow.flipX = _sourceRenderer.flipX;
+                _groundShadow.sortingOrder = _sourceRenderer.sortingOrder - 1;
+            }
+
+            PlayerController player = GetComponent<PlayerController>();
             if (player == null || GrindAndGloryManager.Instance == null || !GrindAndGloryManager.Instance.IsGameplayActive) return;
+
             float elapsed = player.DashCooldownDuration - player.DashCooldownRemaining;
-            if (player.DashCooldownRemaining <= 0f || elapsed > 0.22f || Time.time < nextEcho) return;
-            nextEcho = Time.time + 0.045f;
-            var echo = new GameObject("DashEcho");
-            echo.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            if (player.DashCooldownRemaining <= 0f || elapsed > 0.22f || Time.time < _nextEchoTime) return;
+
+            _nextEchoTime = Time.time + Mathf.Max(0.02f, _echoInterval);
+            GameObject prefab = _dashEchoPrefab != null ? _dashEchoPrefab : GameDatabase.GetDashEchoPrefab();
+            if (prefab == null) return;
+
+            GameObject echo = Instantiate(prefab, transform.position, transform.rotation);
+            echo.name = "DashEcho";
             echo.transform.localScale = transform.lossyScale;
-            var sprite = echo.AddComponent<SpriteRenderer>();
-            sprite.sprite = source.sprite;
-            sprite.flipX = source.flipX;
-            sprite.sortingOrder = source.sortingOrder - 1;
-            echo.AddComponent<DashEchoFade>().Initialize(sprite);
-        }
-    }
-    public sealed class DashEchoFade : MonoBehaviour
-    {
-        private SpriteRenderer sprite;
-        private float age;
-        public void Initialize(SpriteRenderer value) { sprite = value; }
-        private void Update()
-        {
-            age += Time.deltaTime;
-            if (sprite != null) sprite.color = new Color(0.3f, 0.9f, 1f, Mathf.Max(0f, 0.38f * (1f - age / 0.25f)));
-            if (age >= 0.25f) Destroy(gameObject);
+            DashEchoFade fade = echo.GetComponent<DashEchoFade>();
+            if (fade != null)
+            {
+                fade.SetupEcho(_sourceRenderer.sprite, _sourceRenderer.flipX, _sourceRenderer.sortingOrder - 1);
+            }
         }
     }
 }

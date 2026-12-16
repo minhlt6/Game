@@ -41,7 +41,7 @@ namespace GrindAndGlory
         public float BaseHP;
         public float HPPerLevel;
 
-        public float BaseAttack; // Strength or Magic/ATK
+        public float BaseAttack;
         public float AttackPerLevel;
         public string AttackStatLabel;
 
@@ -67,7 +67,7 @@ namespace GrindAndGlory
 
         public float BaseDamage;
         public float BaseCooldown;
-        public float DamageBonusPerLevel; // e.g., +0.15f per additional level
+        public float DamageBonusPerLevel;
         public float RangeOrRadiusBonusPerLevel;
         public int ExtraProjectilesPerLevel;
         public float CooldownReductionPerLevel;
@@ -85,17 +85,6 @@ namespace GrindAndGlory
         public string DescriptionLv1;
         public string DescriptionLv2;
         public int MaxLevel = 2;
-    }
-
-    [Serializable]
-    public class DropItemDefinition
-    {
-        public string Id;
-        public string DisplayName;
-        public string IconSprite;
-        public string AnimFolder;
-        public string Description;
-        public string DropSource;
     }
 
     [Serializable]
@@ -151,750 +140,48 @@ namespace GrindAndGlory
         public float SpawnRampDurationSeconds = 180f;
     }
 
+    /// <summary>
+    /// Cơ sở dữ liệu trung tâm đồng bộ trực tiếp 100% từ MasterGameDatabase.asset & 33 tệp ScriptableObject (Assets/Data/*),
+    /// kết hợp các công thức toán học cân bằng chiến đấu và tra cứu Prefab / Sprite / Audio kéo thả.
+    /// </summary>
     public static class GameDatabase
     {
-        public static readonly List<HeroDefinition> Heroes = new List<HeroDefinition>
-        {
-            new HeroDefinition
-            {
-                Id = HeroId.Mercy,
-                CodeName = "Mercy",
-                AssetFolder = "normal_nuri",
-                PortraitSprite = "Sprites/hero_mercy",
-                DisplayName = "Mercy (normal_nuri)",
-                RoleTitle = "Chiến binh cận chiến",
-                LoreDescription = "Nữ chiến binh dũng cảm xứ Astral, luôn xung phong tiến lên phía trước với thanh Kiếm Ánh Sáng để bảo vệ đồng đội.",
-                StartingWeaponId = "weapon_00",
-                BaseHP = 130f,
-                HPPerLevel = 8f,
-                BaseAttack = 18f,
-                AttackPerLevel = 2f,
-                AttackStatLabel = "Strength",
-                BaseEndurance = 12f,
-                EndurancePerLevel = 2f,
-                BaseSpeed = 4.2f,
-                SpeedPerLevel = 0.05f,
-                ProgressionSummary = "Lv1: Kiếm Ánh Sáng Lv1 | Lv3: Rìu Chiến Xoay / Cường Lực 1 | Lv5: Kiếm Ánh Sáng Lv2 / Giáp Cứng 1 | Lv10: Hào Quang Thức Tỉnh / Đại Đao Phán Quyết | Lv15: Hồi Phục 1 / Kiếm Lv4"
-            },
-            new HeroDefinition
-            {
-                Id = HeroId.Inirius,
-                CodeName = "Inirius",
-                AssetFolder = "normal_durun",
-                PortraitSprite = "Sprites/hero_inirius",
-                DisplayName = "Inirius (normal_durun)",
-                RoleTitle = "Pháp sư nguyên tố",
-                LoreDescription = "Pháp sư thông thái - bộ não của nhóm mạo hiểm gia, sở hữu các phép thuật nguyên tố lửa và sấm sét có sức công phá hủy diệt.",
-                StartingWeaponId = "weapon_04",
-                BaseHP = 90f,
-                HPPerLevel = 5f,
-                BaseAttack = 25f,
-                AttackPerLevel = 2.5f,
-                AttackStatLabel = "Magic/ATK",
-                BaseEndurance = 6f,
-                EndurancePerLevel = 1f,
-                BaseSpeed = 4.5f,
-                SpeedPerLevel = 0.05f,
-                ProgressionSummary = "Lv1: Trượng Nguyên Tố Lv1 | Lv3: Thiên Lôi / Cường Lực 1 | Lv5: Trượng Nguyên Tố Lv2 | Lv10: Cuồng Phong / Thần Tốc 1 | Lv15: Hào Quang Thức Tỉnh / Trượng Lv4"
-            },
-            new HeroDefinition
-            {
-                Id = HeroId.Eni,
-                CodeName = "Eni",
-                AssetFolder = "normal_mokoji",
-                PortraitSprite = "Sprites/hero_eni",
-                DisplayName = "Eni (normal_mokoji)",
-                RoleTitle = "Phù thủy kiểm soát",
-                LoreDescription = "Nữ phù thủy chuyên về kiểm soát không gian và hỗ trợ, có vẻ ngoài nhỏ bé nhưng làm những điều phi thường với Sách Phép Cổ Đại.",
-                StartingWeaponId = "weapon_06_1",
-                BaseHP = 100f,
-                HPPerLevel = 6f,
-                BaseAttack = 16f,
-                AttackPerLevel = 1.8f,
-                AttackStatLabel = "Magic/ATK",
-                BaseEndurance = 8f,
-                EndurancePerLevel = 1.5f,
-                BaseSpeed = 4.8f,
-                SpeedPerLevel = 0.08f,
-                ProgressionSummary = "Lv1: Sách Phép Cổ Đại Lv1 (Freezing) | Lv3: Phi Tiêu Bóng Đêm / Từ Trường 1 | Lv5: Sách Phép Lv2 / Hồi Phục 1 | Lv10: Cuồng Phong / Thiên Lôi | Lv15: Thần Tốc 2 / Sách Phép Lv4"
-            }
-        };
+        private static readonly List<HeroDefinition> _heroes = new List<HeroDefinition>();
+        private static readonly Dictionary<string, WeaponDefinition> _weapons = new Dictionary<string, WeaponDefinition>();
+        private static readonly Dictionary<string, PassiveSkillDefinition> _passiveSkills = new Dictionary<string, PassiveSkillDefinition>();
+        private static readonly Dictionary<string, MonsterDefinition> _monsters = new Dictionary<string, MonsterDefinition>();
+        private static readonly List<StageDefinition> _stages = new List<StageDefinition>();
 
-        public static readonly Dictionary<string, WeaponDefinition> Weapons = new Dictionary<string, WeaponDefinition>
-        {
-            {
-                "weapon_00",
-                new WeaponDefinition
-                {
-                    Id = "weapon_00",
-                    DisplayName = "Kiếm Ánh Sáng",
-                    Category = WeaponType.MainPhysical,
-                    IconSprite = "Sprites/weapon_00",
-                    EffectAnimFolder = "",
-                    Description = "(Đa mục tiêu - Vật lý) Tự động chém quét cận chiến kèm kiếm khí theo hướng ngắm.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, +10% tầm quét",
-                    BaseDamage = 38f,
-                    BaseCooldown = 1.25f,
-                    DamageBonusPerLevel = 0.14f,
-                    RangeOrRadiusBonusPerLevel = 0.10f
-                }
-            },
-            {
-                "weapon_04",
-                new WeaponDefinition
-                {
-                    Id = "weapon_04",
-                    DisplayName = "Trượng Nguyên Tố",
-                    Category = WeaponType.MainMagic,
-                    IconSprite = "Sprites/weapon_04",
-                    EffectAnimFolder = "burn",
-                    Description = "(Đa mục tiêu - Phép) Tự động phóng cầu lửa nguyên tố gây hiệu ứng đốt cháy.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm tia lửa",
-                    BaseDamage = 44f,
-                    BaseCooldown = 1.50f,
-                    DamageBonusPerLevel = 0.14f,
-                    ExtraProjectilesPerLevel = 1
-                }
-            },
-            {
-                "weapon_06_1",
-                new WeaponDefinition
-                {
-                    Id = "weapon_06_1",
-                    DisplayName = "Sách Phép Cổ Đại",
-                    Category = WeaponType.MainMagic,
-                    IconSprite = "Sprites/weapon_06_1",
-                    EffectAnimFolder = "freezing",
-                    Description = "(Đa mục tiêu - Phép) Bắn tia ma thuật băng giá làm chậm kẻ địch.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, +7% làm chậm (tối đa 50%)",
-                    BaseDamage = 34f,
-                    BaseCooldown = 1.15f,
-                    DamageBonusPerLevel = 0.14f,
-                    SlowPercentBase = 0.22f,
-                    SlowPercentPerLevel = 0.07f
-                }
-            },
-            {
-                "weapon_02_1",
-                new WeaponDefinition
-                {
-                    Id = "weapon_02_1",
-                    DisplayName = "Rìu Chiến Xoay",
-                    Category = WeaponType.SubPhysical,
-                    IconSprite = "Sprites/weapon_02_1",
-                    EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Phóng rìu xuyên thấu qua đám đông quái vật.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm rìu",
-                    BaseDamage = 42f,
-                    BaseCooldown = 2.20f,
-                    DamageBonusPerLevel = 0.14f,
-                    ExtraProjectilesPerLevel = 1
-                }
-            },
-            {
-                "weapon_05_4",
-                new WeaponDefinition
-                {
-                    Id = "weapon_05_4",
-                    DisplayName = "Phi Tiêu Bóng Đêm",
-                    Category = WeaponType.SubPhysical,
-                    IconSprite = "Sprites/weapon_05_4",
-                    EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Phóng liên tiếp phi tiêu tốc độ cao theo hướng ngắm.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv2 & Lv4 thêm phi tiêu",
-                    BaseDamage = 26f,
-                    BaseCooldown = 0.85f,
-                    DamageBonusPerLevel = 0.14f,
-                    ExtraProjectilesPerLevel = 1
-                }
-            },
-            {
-                "weapon_08",
-                new WeaponDefinition
-                {
-                    Id = "weapon_08",
-                    DisplayName = "Đại Đao Phán Quyết",
-                    Category = WeaponType.SubPhysical,
-                    IconSprite = "Sprites/weapon_08",
-                    EffectAnimFolder = "",
-                    Description = "(Vũ khí phụ - Vật lý) Chém mạnh tạo sóng xung kích đẩy lùi quái vật phía trước.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, giảm 0.15s hồi chiêu",
-                    BaseDamage = 56f,
-                    BaseCooldown = 2.70f,
-                    DamageBonusPerLevel = 0.14f,
-                    CooldownReductionPerLevel = 0.15f
-                }
-            },
-            {
-                "hurricane",
-                new WeaponDefinition
-                {
-                    Id = "hurricane",
-                    DisplayName = "Cuồng Phong",
-                    Category = WeaponType.SubMagic,
-                    IconSprite = "Sprites/weapon_hurricane",
-                    EffectAnimFolder = "hurricane",
-                    Description = "(Vũ khí phụ - Phép) Tạo lốc xoáy di chuyển theo hướng nhìn, cuốn và gây sát thương liên tục.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, +15% bán kính",
-                    BaseDamage = 36f,
-                    BaseCooldown = 3.00f,
-                    DamageBonusPerLevel = 0.14f,
-                    RangeOrRadiusBonusPerLevel = 0.15f
-                }
-            },
-            {
-                "thunderbolt",
-                new WeaponDefinition
-                {
-                    Id = "thunderbolt",
-                    DisplayName = "Thiên Lôi",
-                    Category = WeaponType.SubMagic,
-                    IconSprite = "Sprites/weapon_thunderbolt",
-                    EffectAnimFolder = "thunderbolt",
-                    Description = "(Vũ khí phụ - Phép) Giáng sấm sét ngẫu nhiên xuống các mục tiêu quái vật xung quanh.",
-                    LevelUpNote = "Mỗi cấp: +14% sát thương, Lv3 & Lv5 thêm tia sét",
-                    BaseDamage = 52f,
-                    BaseCooldown = 2.50f,
-                    DamageBonusPerLevel = 0.14f,
-                    ExtraProjectilesPerLevel = 1
-                }
-            },
-            {
-                "awaken_aura",
-                new WeaponDefinition
-                {
-                    Id = "awaken_aura",
-                    DisplayName = "Hào Quang Thức Tỉnh",
-                    Category = WeaponType.SubMagic,
-                    IconSprite = "Sprites/weapon_awaken_aura",
-                    EffectAnimFolder = "awaken_aura",
-                    Description = "(Vũ khí phụ - Phép) Tạo vòng năng lượng quanh thân, thiêu đốt quái vật tiếp cận gần.",
-                    LevelUpNote = "Duy trì liên tục | Mỗi cấp: +14% sát thương, +12% bán kính",
-                    BaseDamage = 20f,
-                    BaseCooldown = 0.60f,
-                    DamageBonusPerLevel = 0.14f,
-                    RangeOrRadiusBonusPerLevel = 0.12f,
-                    IsContinuousAura = true
-                }
-            }
-        };
-
-        public static readonly Dictionary<string, PassiveSkillDefinition> PassiveSkills = new Dictionary<string, PassiveSkillDefinition>
-        {
-            {
-                "cuong_luc",
-                new PassiveSkillDefinition
-                {
-                    Id = "cuong_luc",
-                    DisplayName = "Cường Lực",
-                    IconSprite = "Sprites/skill_cuong_luc",
-                    DescriptionLv1 = "Cường Lực 1: Tăng +12% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ.",
-                    DescriptionLv2 = "Cường Lực 2: Tăng +24% sát thương đầu ra cho toàn bộ vũ khí chính và vũ khí phụ."
-                }
-            },
-            {
-                "than_toc",
-                new PassiveSkillDefinition
-                {
-                    Id = "than_toc",
-                    DisplayName = "Thần Tốc",
-                    IconSprite = "Sprites/skill_than_toc",
-                    DescriptionLv1 = "Thần Tốc 1: Tăng +10% tốc độ di chuyển của nhân vật và tốc độ ra đòn của vũ khí.",
-                    DescriptionLv2 = "Thần Tốc 2: Tăng +20% tốc độ di chuyển của nhân vật và tốc độ ra đòn của vũ khí."
-                }
-            },
-            {
-                "giap_cung",
-                new PassiveSkillDefinition
-                {
-                    Id = "giap_cung",
-                    DisplayName = "Giáp Cứng",
-                    IconSprite = "Sprites/skill_giap_cung",
-                    DescriptionLv1 = "Giáp Cứng 1: Tăng +5 chỉ số Endurance (Giáp), giảm sát thương nhận vào.",
-                    DescriptionLv2 = "Giáp Cứng 2: Tăng +10 chỉ số Endurance (Giáp), giảm sát thương nhận vào."
-                }
-            },
-            {
-                "hoi_phuc",
-                new PassiveSkillDefinition
-                {
-                    Id = "hoi_phuc",
-                    DisplayName = "Hồi Phục",
-                    IconSprite = "Sprites/skill_hoi_phuc",
-                    DescriptionLv1 = "Hồi Phục 1 (Hút Sinh Lực): Cứ tiêu diệt đủ 12 quái vật sẽ hồi 4% máu tối đa.",
-                    DescriptionLv2 = "Hồi Phục 2 (Hút Sinh Lực): Cứ tiêu diệt đủ 12 quái vật sẽ hồi 8% máu tối đa."
-                }
-            },
-            {
-                "tu_truong",
-                new PassiveSkillDefinition
-                {
-                    Id = "tu_truong",
-                    DisplayName = "Từ Trường",
-                    IconSprite = "Sprites/skill_tu_truong",
-                    DescriptionLv1 = "Từ Trường 1: Tăng +30% bán kính thu thập hạt kinh nghiệm (energy_capsules) và vật phẩm.",
-                    DescriptionLv2 = "Từ Trường 2: Tăng +60% bán kính thu thập hạt kinh nghiệm (energy_capsules) và vật phẩm."
-                }
-            }
-        };
-
-        public static readonly Dictionary<string, MonsterDefinition> Monsters = new Dictionary<string, MonsterDefinition>
-        {
-            // Regular Monsters (Loại 1)
-            {
-                "slime",
-                new MonsterDefinition
-                {
-                    Id = "slime",
-                    DisplayName = "Slime (slime / emerald_slime)",
-                    PrimaryAnimFolder = "slime",
-                    SecondaryAnimFolder = "emerald_slime",
-                    PortraitSprite = "Sprites/mob_slime",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 1 },
-                    MaxHP = 100f,
-                    Strength = 11f,
-                    Endurance = 3f,
-                    Speed = 2.5f,
-                    ExpReward = 2,
-                    GoldReward = 5,
-                    AttackPatternDescription = "Đánh thường (Áp sát va chạm)"
-                }
-            },
-            {
-                "goblin",
-                new MonsterDefinition
-                {
-                    Id = "goblin",
-                    DisplayName = "Goblin (axe_goblin / bomber_goblin)",
-                    PrimaryAnimFolder = "axe_goblin",
-                    SecondaryAnimFolder = "bomber_goblin",
-                    PortraitSprite = "Sprites/mob_goblin",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 1 },
-                    MaxHP = 180f,
-                    Strength = 16f,
-                    Endurance = 5f,
-                    Speed = 3.5f,
-                    ExpReward = 3,
-                    GoldReward = 10,
-                    AttackPatternDescription = "Đánh thường, Bổ rìu / Ném bom nổ tầm ngắn",
-                    HasRangedAttack = true
-                }
-            },
-            {
-                "wild_boar",
-                new MonsterDefinition
-                {
-                    Id = "wild_boar",
-                    DisplayName = "Wild Boar (wild_boar / angry_wild_boar)",
-                    PrimaryAnimFolder = "wild_boar",
-                    SecondaryAnimFolder = "angry_wild_boar",
-                    PortraitSprite = "Sprites/mob_wild_boar",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 1 },
-                    MaxHP = 240f,
-                    Strength = 22f,
-                    Endurance = 7f,
-                    Speed = 4.2f,
-                    ExpReward = 5,
-                    GoldReward = 20,
-                    AttackPatternDescription = "Đánh thường, Húc thẳng tốc độ cao",
-                    HasChargeAttack = true
-                }
-            },
-            {
-                "skeleton",
-                new MonsterDefinition
-                {
-                    Id = "skeleton",
-                    DisplayName = "Skeleton (skeleton_warrior / archer)",
-                    PrimaryAnimFolder = "skeleton_warrior",
-                    SecondaryAnimFolder = "skeleton_archer",
-                    PortraitSprite = "Sprites/mob_skeleton",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 2 },
-                    MaxHP = 280f,
-                    Strength = 24f,
-                    Endurance = 12f,
-                    Speed = 3.6f,
-                    ExpReward = 5,
-                    GoldReward = 40,
-                    AttackPatternDescription = "Đánh thường, Chém kiếm / Bắn tên tầm xa",
-                    HasRangedAttack = true
-                }
-            },
-            {
-                "vampire_bat",
-                new MonsterDefinition
-                {
-                    Id = "vampire_bat",
-                    DisplayName = "Vampire Bat & Ghost",
-                    PrimaryAnimFolder = "vampire_bat",
-                    SecondaryAnimFolder = "gloomy_ghost",
-                    PortraitSprite = "Sprites/mob_vampire_bat",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 2 },
-                    MaxHP = 250f,
-                    Strength = 26f,
-                    Endurance = 10f,
-                    Speed = 4.5f,
-                    ExpReward = 6,
-                    GoldReward = 60,
-                    AttackPatternDescription = "Đánh thường, Lao cắn hút máu",
-                    HasChargeAttack = true
-                }
-            },
-            {
-                "gargoyle",
-                new MonsterDefinition
-                {
-                    Id = "gargoyle",
-                    DisplayName = "Gargoyle & Evil Skull",
-                    PrimaryAnimFolder = "angry_gargoyle",
-                    SecondaryAnimFolder = "evil_skull",
-                    PortraitSprite = "Sprites/mob_gargoyle",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 2, 3 },
-                    MaxHP = 360f,
-                    Strength = 34f,
-                    Endurance = 18f,
-                    Speed = 3.8f,
-                    ExpReward = 9,
-                    GoldReward = 100,
-                    AttackPatternDescription = "Đánh thường, Xung kích / Lửa địa ngục (burn)",
-                    HasChargeAttack = true,
-                    AppliesBurn = true
-                }
-            },
-            {
-                "lava_slime",
-                new MonsterDefinition
-                {
-                    Id = "lava_slime",
-                    DisplayName = "Lava Slime & Demon Skull",
-                    PrimaryAnimFolder = "lava_slime",
-                    SecondaryAnimFolder = "demon_skull",
-                    PortraitSprite = "Sprites/mob_lava_slime",
-                    Category = MonsterCategory.Regular,
-                    StagesAppearing = new[] { 3 },
-                    MaxHP = 450f,
-                    Strength = 42f,
-                    Endurance = 22f,
-                    Speed = 4.2f,
-                    ExpReward = 11,
-                    GoldReward = 160,
-                    AttackPatternDescription = "Đánh thường, Phun dung nham & Tia lửa (flame)",
-                    HasRangedAttack = true,
-                    AppliesBurn = true
-                }
-            },
-
-            // Mini Bosses (Loại 2) & Final Bosses (Loại 3)
-            {
-                "boss_goblin",
-                new MonsterDefinition
-                {
-                    Id = "boss_goblin",
-                    DisplayName = "Goblin Boss / Tree Monster",
-                    PrimaryAnimFolder = "axe_goblin_vari_boss",
-                    SecondaryAnimFolder = "tree_monster",
-                    PortraitSprite = "Sprites/boss_goblin",
-                    Category = MonsterCategory.MiniBoss,
-                    StagesAppearing = new[] { 1 },
-                    MaxHP = 1800f,
-                    Strength = 34f,
-                    Endurance = 10f,
-                    Speed = 3.6f,
-                    ExpReward = 50,
-                    GoldReward = 150,
-                    SpawnKillThreshold = 100,
-                    AttackPatternDescription = "Đánh thường, Quăng rìu lớn / Quất rễ cây diện rộng",
-                    HasRangedAttack = true,
-                    HasAoEAttack = true
-                }
-            },
-            {
-                "boss_golem",
-                new MonsterDefinition
-                {
-                    Id = "boss_golem",
-                    DisplayName = "Golem (mr_rock)",
-                    PrimaryAnimFolder = "mr_rock",
-                    SecondaryAnimFolder = "minotauros",
-                    PortraitSprite = "Sprites/boss_golem",
-                    Category = MonsterCategory.FinalBoss,
-                    StagesAppearing = new[] { 1 },
-                    MaxHP = 4200f,
-                    Strength = 48f,
-                    Endurance = 18f,
-                    Speed = 3.2f,
-                    ExpReward = 100,
-                    GoldReward = 200,
-                    SpawnKillThreshold = 250,
-                    AttackPatternDescription = "Đánh thường, Bạo kích đập đất gây chấn động diện rộng",
-                    HasAoEAttack = true,
-                    HasChargeAttack = true
-                }
-            },
-            {
-                "boss_bone_gargoyle",
-                new MonsterDefinition
-                {
-                    Id = "boss_bone_gargoyle",
-                    DisplayName = "Bone Gargoyle / Crimson",
-                    PrimaryAnimFolder = "bone_gargoyle",
-                    SecondaryAnimFolder = "crimson_murderer",
-                    PortraitSprite = "Sprites/boss_bone_gargoyle",
-                    Category = MonsterCategory.MiniBoss,
-                    StagesAppearing = new[] { 2 },
-                    MaxHP = 2800f,
-                    Strength = 46f,
-                    Endurance = 14f,
-                    Speed = 4.3f,
-                    ExpReward = 80,
-                    GoldReward = 250,
-                    SpawnKillThreshold = 150,
-                    AttackPatternDescription = "Đánh thường, Lao vồ tốc độ cao / Chém gây chảy máu",
-                    HasChargeAttack = true,
-                    AppliesBleed = true
-                }
-            },
-            {
-                "boss_grim_reaper",
-                new MonsterDefinition
-                {
-                    Id = "boss_grim_reaper",
-                    DisplayName = "Grim Reaper (dark_murderer)",
-                    PrimaryAnimFolder = "dark_murderer",
-                    SecondaryAnimFolder = "darkvane",
-                    PortraitSprite = "Sprites/boss_grim_reaper",
-                    Category = MonsterCategory.FinalBoss,
-                    StagesAppearing = new[] { 2 },
-                    MaxHP = 5600f,
-                    Strength = 64f,
-                    Endurance = 20f,
-                    Speed = 4.6f,
-                    ExpReward = 200,
-                    GoldReward = 400,
-                    SpawnKillThreshold = 350,
-                    AttackPatternDescription = "Đánh thường, Lướt nhanh chém lưỡi hái tử thần gây chảy máu (bleeding)",
-                    HasChargeAttack = true,
-                    HasAoEAttack = true,
-                    AppliesBleed = true
-                }
-            },
-            {
-                "boss_guardian_fire",
-                new MonsterDefinition
-                {
-                    Id = "boss_guardian_fire",
-                    DisplayName = "Guardian of Fire / Drake",
-                    PrimaryAnimFolder = "guardian_of_fire",
-                    SecondaryAnimFolder = "drake",
-                    PortraitSprite = "Sprites/boss_guardian_fire",
-                    Category = MonsterCategory.MiniBoss,
-                    StagesAppearing = new[] { 3 },
-                    MaxHP = 4200f,
-                    Strength = 62f,
-                    Endurance = 22f,
-                    Speed = 4.1f,
-                    ExpReward = 150,
-                    GoldReward = 350,
-                    SpawnKillThreshold = 200,
-                    AttackPatternDescription = "Đánh thường, Phun cầu lửa liên hoàn và vòng lửa đốt cháy",
-                    HasRangedAttack = true,
-                    HasAoEAttack = true,
-                    AppliesBurn = true
-                }
-            },
-            {
-                "boss_herald_of_death",
-                new MonsterDefinition
-                {
-                    Id = "boss_herald_of_death",
-                    DisplayName = "Herald of Death (kaiser_demon)",
-                    PrimaryAnimFolder = "kaiser_demon",
-                    SecondaryAnimFolder = "n_kaiser_demon",
-                    PortraitSprite = "Sprites/boss_herald_of_death",
-                    Category = MonsterCategory.FinalBoss,
-                    StagesAppearing = new[] { 3 },
-                    MaxHP = 8000f,
-                    Strength = 82f,
-                    Endurance = 28f,
-                    Speed = 4.7f,
-                    ExpReward = 500,
-                    GoldReward = 1000,
-                    SpawnKillThreshold = 500,
-                    AttackPatternDescription = "Đánh thường, Bão lửa (flame), Thiên lôi (thunderbolt) & Triệu hồi quái",
-                    HasRangedAttack = true,
-                    HasAoEAttack = true,
-                    AppliesBurn = true,
-                    SummonsMinions = true
-                }
-            }
-        };
-
-        public static readonly List<StageDefinition> Stages = new List<StageDefinition>
-        {
-            new StageDefinition
-            {
-                StageNumber = 1,
-                ChapterCode = "chapter_1",
-                Title = "Màn 1: Khu Rừng Astral",
-                Subtitle = "Vùng rừng xanh cổ đại bị Golem và bè lũ Goblin chiếm đóng",
-                LoreDescription = "Khu rừng hùng vĩ tươi đẹp của vùng đất Astral nhưng nay bị chiếm đóng bởi đàn Slime, Goblin và Heo rừng hung dữ dưới trướng Golem.",
-                PreviewSprite = "Sprites/preview_stage_1",
-                GroundSprite = "Maps/ground_stage_1",
-                PathSprite = "Maps/ground_stage_1_path",
-                BgmTrack = "Audio/bgm_stage1",
-                MiniBossKillsRequired = 100,
-                FinalBossKillsRequired = 250,
-                MiniBossId = "boss_goblin",
-                FinalBossId = "boss_golem",
-                RegularMonsterIds = new[] { "slime", "goblin", "wild_boar" },
-                AmbientTint = new Color(0.95f, 1.0f, 0.92f, 1f),
-                InitialSpawnInterval = 1.35f,
-                MinSpawnInterval = 0.58f,
-                BaseMaxRegularEnemies = 12,
-                PeakMaxRegularEnemies = 31,
-                SpawnRampDurationSeconds = 180f
-            },
-            new StageDefinition
-            {
-                StageNumber = 2,
-                ChapterCode = "chapter_5",
-                Title = "Màn 2: Lâu Đài Bóng Tối",
-                Subtitle = "Pháo đài cổ âm u canh gác bởi tử thần Grim Reaper",
-                LoreDescription = "Lâu đài tối tăm đáng sợ ẩn sâu giữa rừng già, nơi trú ngụ của chiến binh xương, dơi hút máu, tượng đá Gargoyle và thần chết Grim Reaper.",
-                PreviewSprite = "Sprites/preview_stage_2",
-                GroundSprite = "Maps/ground_stage_2",
-                PathSprite = "Maps/ground_stage_2_path",
-                BgmTrack = "Audio/bgm_stage2",
-                MiniBossKillsRequired = 150,
-                FinalBossKillsRequired = 350,
-                MiniBossId = "boss_bone_gargoyle",
-                FinalBossId = "boss_grim_reaper",
-                RegularMonsterIds = new[] { "skeleton", "vampire_bat", "gargoyle" },
-                AmbientTint = new Color(0.82f, 0.88f, 0.98f, 1f),
-                InitialSpawnInterval = 1.25f,
-                MinSpawnInterval = 0.52f,
-                BaseMaxRegularEnemies = 14,
-                PeakMaxRegularEnemies = 36,
-                SpawnRampDurationSeconds = 180f
-            },
-            new StageDefinition
-            {
-                StageNumber = 3,
-                ChapterCode = "chapter_7",
-                Title = "Màn 3: Cổng Địa Ngục",
-                Subtitle = "Vực lửa dung nham - Quyết chiến Trùm cuối Herald of Death",
-                LoreDescription = "Cổng Địa Ngục rực lửa dung nham, nơi ác quỷ cấp cao Herald of Death đang mở rộng cánh cổng ma giới chuẩn bị xâm lăng thế giới loài người.",
-                PreviewSprite = "Sprites/preview_stage_3",
-                GroundSprite = "Maps/ground_stage_3",
-                PathSprite = "Maps/ground_stage_3_path",
-                BgmTrack = "Audio/bgm_stage3",
-                MiniBossKillsRequired = 200,
-                FinalBossKillsRequired = 500,
-                MiniBossId = "boss_guardian_fire",
-                FinalBossId = "boss_herald_of_death",
-                RegularMonsterIds = new[] { "gargoyle", "lava_slime" },
-                AmbientTint = new Color(1.0f, 0.86f, 0.80f, 1f),
-                InitialSpawnInterval = 1.15f,
-                MinSpawnInterval = 0.48f,
-                BaseMaxRegularEnemies = 15,
-                PeakMaxRegularEnemies = 41,
-                SpawnRampDurationSeconds = 180f
-            }
-        };
-
-        /// <summary>
-        /// Công thức tính sát thương Vũ khí chính / Vũ khí phụ (Đã cân bằng):
-        /// Sát thương = (Base Vũ khí + ATK Nhân vật * 0.80) * (1 + 0.14 * (Cấp Vũ khí - 1)) * Hệ số Cường Lực (+12% / +24%)
-        /// </summary>
-        public static float CalculateWeaponDamage(float weaponBaseStat, float heroStrengthOrMagic, int weaponLevel, int cuongLucSkillLevel)
-        {
-            int effectiveLevel = Mathf.Max(1, weaponLevel);
-            float cuongLucMultiplier = 1.0f;
-            if (cuongLucSkillLevel == 1) cuongLucMultiplier = 1.12f;
-            else if (cuongLucSkillLevel >= 2) cuongLucMultiplier = 1.24f;
-
-            return (weaponBaseStat + heroStrengthOrMagic * 0.80f) * (1.0f + 0.14f * (effectiveLevel - 1)) * cuongLucMultiplier;
-        }
-
-        /// <summary>
-        /// Công thức tính sát thương nhân vật nhận vào (Đã cân bằng có sàn xuyên giáp tối thiểu 30%):
-        /// Sát thương nhận vào = Max(1, Max(MonsterStrength * 0.30, MonsterStrength - Endurance * 0.55))
-        /// </summary>
-        public static float CalculateDamageTaken(float monsterStrength, float heroEndurance)
-        {
-            float armorReduced = monsterStrength - (heroEndurance * 0.55f);
-            float armorPenFloor = monsterStrength * 0.30f;
-            return Mathf.Max(1.0f, Mathf.Max(armorPenFloor, armorReduced));
-        }
-
-        /// <summary>
-        /// Các mốc EXP tích lũy cần có để nhân vật lên cấp (Đã cân bằng nhịp độ tăng cấp qua 3 màn):
-        /// - Level 1 - 5: 45 EXP/cấp (45, 90, 135, 180, 225)
-        /// - Level 5 - 10: 95 EXP/cấp (320, 415, 510, 605, 700)
-        /// - Level 10 - 15: 160 EXP/cấp (860, 1020, 1180, 1340, 1500)
-        /// - Level 15 - 30+: 250 EXP/cấp (1750 .. 5250)
-        /// </summary>
-        public static int GetCumulativeExpThreshold(int milestoneIndex)
-        {
-            if (milestoneIndex <= 0) return 0;
-            if (milestoneIndex <= 5)
-            {
-                return milestoneIndex * 45; // 45, 90, 135, 180, 225
-            }
-            if (milestoneIndex <= 10)
-            {
-                return 225 + (milestoneIndex - 5) * 95; // 320, 415, 510, 605, 700
-            }
-            if (milestoneIndex <= 15)
-            {
-                return 700 + (milestoneIndex - 10) * 160; // 860 .. 1500
-            }
-            return 1500 + (milestoneIndex - 15) * 250; // 1750 .. 5250+
-        }
-
-        public static int GetIncrementalExpForLevel(int currentLevel)
-        {
-            int idx = Mathf.Max(1, currentLevel);
-            return GetCumulativeExpThreshold(idx) - GetCumulativeExpThreshold(idx - 1);
-        }
-
-        public static HeroDefinition GetHero(HeroId id)
-        {
-            foreach (var h in Heroes)
-            {
-                if (h.Id == id) return h;
-            }
-            return Heroes[0];
-        }
-
-        public static StageDefinition GetStage(int stageNumber)
-        {
-            foreach (var s in Stages)
-            {
-                if (s.StageNumber == stageNumber) return s;
-            }
-            return Stages[0];
-        }
-
-        // ==================== SCRIPTABLEOBJECT & PREFAB INTEGRATION ====================
         private static GameDatabaseAsset _activeDatabaseAsset;
-        private static bool _hasSyncedDefaultAsset = false;
+        private static bool _hasSyncedDefaultAsset;
+
+        public static List<HeroDefinition> Heroes { get { EnsureSynced(); return _heroes; } }
+        public static Dictionary<string, WeaponDefinition> Weapons { get { EnsureSynced(); return _weapons; } }
+        public static Dictionary<string, PassiveSkillDefinition> PassiveSkills { get { EnsureSynced(); return _passiveSkills; } }
+        public static Dictionary<string, MonsterDefinition> Monsters { get { EnsureSynced(); return _monsters; } }
+        public static List<StageDefinition> Stages { get { EnsureSynced(); return _stages; } }
 
         public static GameDatabaseAsset ActiveDatabaseAsset
         {
             get
             {
-                if (_activeDatabaseAsset == null && !_hasSyncedDefaultAsset)
-                {
-                    SyncFromDatabaseAsset(null);
-                }
+                EnsureSynced();
                 return _activeDatabaseAsset;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticCache()
+        {
+            _activeDatabaseAsset = null;
+            _hasSyncedDefaultAsset = false;
+        }
+
+        private static void EnsureSynced()
+        {
+            if (!_hasSyncedDefaultAsset || _activeDatabaseAsset == null || _heroes.Count == 0)
+            {
+                SyncFromDatabaseAsset(null);
             }
         }
 
@@ -914,59 +201,125 @@ namespace GrindAndGlory
 
             if (db.Heroes != null && db.Heroes.Count > 0)
             {
-                Heroes.Clear();
+                _heroes.Clear();
                 foreach (var h in db.Heroes)
                 {
-                    if (h != null && h.Data != null) Heroes.Add(h.Data);
+                    if (h != null && h.Data != null) _heroes.Add(h.Data);
                 }
             }
 
             if (db.Weapons != null && db.Weapons.Count > 0)
             {
-                Weapons.Clear();
+                _weapons.Clear();
                 foreach (var w in db.Weapons)
                 {
                     if (w != null && w.Data != null && !string.IsNullOrEmpty(w.Data.Id))
                     {
-                        Weapons[w.Data.Id] = w.Data;
+                        _weapons[w.Data.Id] = w.Data;
                     }
                 }
             }
 
             if (db.PassiveSkills != null && db.PassiveSkills.Count > 0)
             {
-                PassiveSkills.Clear();
+                _passiveSkills.Clear();
                 foreach (var p in db.PassiveSkills)
                 {
                     if (p != null && p.Data != null && !string.IsNullOrEmpty(p.Data.Id))
                     {
-                        PassiveSkills[p.Data.Id] = p.Data;
+                        _passiveSkills[p.Data.Id] = p.Data;
                     }
                 }
             }
 
             if (db.Monsters != null && db.Monsters.Count > 0)
             {
-                Monsters.Clear();
+                _monsters.Clear();
                 foreach (var m in db.Monsters)
                 {
                     if (m != null && m.Data != null && !string.IsNullOrEmpty(m.Data.Id))
                     {
-                        Monsters[m.Data.Id] = m.Data;
+                        _monsters[m.Data.Id] = m.Data;
                     }
                 }
             }
 
             if (db.Stages != null && db.Stages.Count > 0)
             {
-                Stages.Clear();
+                _stages.Clear();
                 foreach (var s in db.Stages)
                 {
-                    if (s != null && s.Data != null) Stages.Add(s.Data);
+                    if (s != null && s.Data != null) _stages.Add(s.Data);
                 }
             }
         }
 
+        /// <summary>
+        /// Công thức tính sát thương Vũ khí chính / Vũ khí phụ:
+        /// Sát thương = (Base Vũ khí + ATK Nhân vật * 0.80) * (1 + 0.14 * (Cấp Vũ khí - 1)) * Hệ số Cường Lực (+12% / +24%)
+        /// </summary>
+        public static float CalculateWeaponDamage(float weaponBaseStat, float heroStrengthOrMagic, int weaponLevel, int cuongLucSkillLevel)
+        {
+            int effectiveLevel = Mathf.Max(1, weaponLevel);
+            float cuongLucMultiplier = 1.0f + 0.12f * Mathf.Max(0, cuongLucSkillLevel);
+
+            return (weaponBaseStat + heroStrengthOrMagic * 0.80f) * (1.0f + 0.14f * (effectiveLevel - 1)) * cuongLucMultiplier;
+        }
+
+        /// <summary>
+        /// Công thức tính sát thương nhân vật nhận vào (có sàn xuyên giáp tối thiểu 30%):
+        /// Sát thương nhận vào = Max(1, Max(MonsterStrength * 0.30, MonsterStrength - Endurance * 0.55))
+        /// </summary>
+        public static float CalculateDamageTaken(float monsterStrength, float heroEndurance)
+        {
+            float armorReduced = monsterStrength - (heroEndurance * 0.55f);
+            float armorPenFloor = monsterStrength * 0.30f;
+            return Mathf.Max(1.0f, Mathf.Max(armorPenFloor, armorReduced));
+        }
+
+        /// <summary>
+        /// Các mốc EXP tích lũy cần có để nhân vật lên cấp:
+        /// - Level 1 - 5: 45 EXP/cấp (45, 90, 135, 180, 225)
+        /// - Level 5 - 10: 95 EXP/cấp (320, 415, 510, 605, 700)
+        /// - Level 10 - 15: 160 EXP/cấp (860, 1020, 1180, 1340, 1500)
+        /// - Level 15 - 30+: 250 EXP/cấp (1750 .. 5250)
+        /// </summary>
+        public static int GetCumulativeExpThreshold(int milestoneIndex)
+        {
+            if (milestoneIndex <= 0) return 0;
+            if (milestoneIndex <= 5) return milestoneIndex * 45;
+            if (milestoneIndex <= 10) return 225 + (milestoneIndex - 5) * 95;
+            if (milestoneIndex <= 15) return 700 + (milestoneIndex - 10) * 160;
+            return 1500 + (milestoneIndex - 15) * 250;
+        }
+
+        public static int GetIncrementalExpForLevel(int currentLevel)
+        {
+            int idx = Mathf.Max(1, currentLevel);
+            return GetCumulativeExpThreshold(idx) - GetCumulativeExpThreshold(idx - 1);
+        }
+
+        public static HeroDefinition GetHero(HeroId id)
+        {
+            EnsureSynced();
+            foreach (var h in _heroes)
+            {
+                if (h.Id == id) return h;
+            }
+            return _heroes.Count > 0 ? _heroes[0] : null;
+        }
+
+        public static StageDefinition GetStage(int stageNumber)
+        {
+            EnsureSynced();
+            foreach (var s in _stages)
+            {
+                if (s.StageNumber == stageNumber) return s;
+            }
+            return _stages.Count > 0 ? _stages[0] : null;
+        }
+
+        // ==================== TRA CỨU PREFAB, SPRITE & AUDIO KÉO THẢ ====================
         public static GameObject GetHeroPrefab(HeroId id)
         {
             var db = ActiveDatabaseAsset;
@@ -1022,5 +375,127 @@ namespace GrindAndGlory
                 default: return null;
             }
         }
+
+        public static Sprite GetHeroPortraitSprite(HeroId id)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Heroes != null)
+            {
+                foreach (var h in db.Heroes)
+                {
+                    if (h != null && h.Data != null && h.Data.Id == id && h.PortraitSpriteAsset != null)
+                        return h.PortraitSpriteAsset;
+                }
+            }
+            HeroDefinition def = GetHero(id);
+            return def != null ? ResourceCache.GetSprite(def.PortraitSprite, 64f) : null;
+        }
+
+        public static Sprite GetWeaponIconSprite(string weaponId, float fallbackPpu = 64f)
+        {
+            if (string.IsNullOrEmpty(weaponId)) return null;
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Weapons != null)
+            {
+                foreach (var w in db.Weapons)
+                {
+                    if (w != null && w.Data != null && w.Data.Id == weaponId && w.IconSpriteAsset != null)
+                        return w.IconSpriteAsset;
+                }
+            }
+            return Weapons.TryGetValue(weaponId, out WeaponDefinition def)
+                ? ResourceCache.GetSprite(def.IconSprite, fallbackPpu)
+                : null;
+        }
+
+        public static Sprite GetPassiveIconSprite(string passiveId)
+        {
+            if (string.IsNullOrEmpty(passiveId)) return null;
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.PassiveSkills != null)
+            {
+                foreach (var p in db.PassiveSkills)
+                {
+                    if (p != null && p.Data != null && p.Data.Id == passiveId && p.IconSpriteAsset != null)
+                        return p.IconSpriteAsset;
+                }
+            }
+            return PassiveSkills.TryGetValue(passiveId, out PassiveSkillDefinition def)
+                ? ResourceCache.GetSprite(def.IconSprite, 64f)
+                : null;
+        }
+
+        public static Sprite GetMonsterPortraitSprite(string monsterId)
+        {
+            if (string.IsNullOrEmpty(monsterId)) return null;
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Monsters != null)
+            {
+                foreach (var m in db.Monsters)
+                {
+                    if (m != null && m.Data != null && m.Data.Id == monsterId && m.PortraitSpriteAsset != null)
+                        return m.PortraitSpriteAsset;
+                }
+            }
+            return Monsters.TryGetValue(monsterId, out MonsterDefinition def)
+                ? ResourceCache.GetSprite(def.PortraitSprite, 64f)
+                : null;
+        }
+
+        public static Sprite GetStagePreviewSprite(int stageNumber)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Stages != null)
+            {
+                foreach (var s in db.Stages)
+                {
+                    if (s != null && s.Data != null && s.Data.StageNumber == stageNumber && s.PreviewSpriteAsset != null)
+                        return s.PreviewSpriteAsset;
+                }
+            }
+            StageDefinition def = GetStage(stageNumber);
+            return def != null ? ResourceCache.GetSprite(def.PreviewSprite, 64f) : null;
+        }
+
+        public static AudioClip GetStageBgmClip(int stageNumber)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db != null && db.Stages != null)
+            {
+                foreach (var s in db.Stages)
+                {
+                    if (s != null && s.Data != null && s.Data.StageNumber == stageNumber && s.BgmClip != null)
+                        return s.BgmClip;
+                }
+            }
+            return null;
+        }
+
+        public static GameObject GetUICanvasPrefab(UISceneScope scope)
+        {
+            var db = ActiveDatabaseAsset;
+            if (db == null) return null;
+            switch (scope)
+            {
+                case UISceneScope.MenuOnly:
+                    return db.MenuUICanvasPrefab != null ? db.MenuUICanvasPrefab : db.MasterUICanvasPrefab;
+                case UISceneScope.GameplayOnly:
+                    return db.GameplayUICanvasPrefab != null ? db.GameplayUICanvasPrefab : db.MasterUICanvasPrefab;
+                case UISceneScope.GameOverOnly:
+                    return db.GameOverUICanvasPrefab != null ? db.GameOverUICanvasPrefab : db.MasterUICanvasPrefab;
+                default:
+                    return db.MasterUICanvasPrefab;
+            }
+        }
+
+        public static GameObject GetEventSystemPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.EventSystemPrefab : null;
+        public static GameObject GetOffscreenIndicatorPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.OffscreenIndicatorUIPrefab : null;
+        public static GameObject GetFloatingTextPopupPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.FloatingTextPopupPrefab : null;
+        public static GameObject GetMouseCrosshairPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.MouseCrosshairPrefab : null;
+        public static GameObject GetMountedWeaponsRootPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.MountedWeaponsRootPrefab : null;
+        public static GameObject GetBossSkillZonePrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.BossSkillZonePrefab : null;
+        public static GameObject GetCombatProjectilePrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.CombatProjectilePrefab : null;
+        public static GameObject GetCombatAoEEffectPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.CombatAoEEffectPrefab : null;
+        public static GameObject GetDashEchoPrefab() => ActiveDatabaseAsset != null ? ActiveDatabaseAsset.DashEchoPrefab : null;
     }
 }

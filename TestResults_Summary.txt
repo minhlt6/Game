@@ -1,6 +1,6 @@
 ﻿=====================================================================
 BÁO CÁO KẾT QUẢ KIỂM THỬ & ĐÁNH GIÁ NÂNG CẤP - GRIND AND GLORY (NHÓM 12)
-Thời gian thực thi: 2026-12-05 08:44:12
+Thời gian thực thi: 2026-12-16 17:54:24
 Phiên bản Unity: 6000.6.2f1
 =====================================================================
 [PASS] TC-HERO-01 | Kiểm tra thông số khởi điểm & tăng trưởng của Mercy (normal_nuri) -> HP=130(+8), STR=18(+2), END=12(+2), SPD=4.2, Weapon=weapon_00
@@ -18,9 +18,9 @@ Phiên bản Unity: 6000.6.2f1
 [PASS] TC-VFX-01 | Kiểm tra nạp hoạt ảnh hiệu ứng Vũ khí, Kỹ năng & Vật phẩm (burn, freezing, bleeding, hurricane, thunderbolt, awaken_aura, item_box) -> burn=5, freezing=16, bleeding=12
 [PASS] TC-MAP-01 | Kiểm tra khởi tạo Bản đồ, Chướng ngại vật tự nhiên & Giới hạn biên di chuyển -> Obstacles=20, ClampedPos=(23.60, -15.60)
 [PASS] TC-LOOP-01 | Kiểm tra vòng lặp nhận EXP (45 EXP) -> Lên cấp -> Cầm Vũ khí trên tay & SortingOrder an toàn mọi vị trí -> Player reached Lv.2, HeldWeapon=True, NorthY16Sort=310 (> Ground -10000)
-[PASS] TC-UPG-01 | Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (giới hạn tối đa Lv.5 & sát thương tăng đúng công thức mới) -> Weapon Lv=5/5, Dmg Lv1=52.4 -> Dmg Lv5=81.74
+[PASS] TC-UPG-01 | Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (6/6 ô đạt Lv.5 không kẹt cấp & sát thương tăng đúng công thức) -> FullSim6SlotsMax5=True, Weapon Lv=5/5, Dmg Lv1=52.4 -> Dmg Lv5=81.74
 [PASS] TC-UPG-02 | Kiểm tra Kỹ năng Nội tại Lv.1 -> Lv.2 (Cường Lực +24%, Giáp Cứng +10 END, Thần Tốc +10%, Từ Trường +30%, Hồi Phục mỗi 12 kills) -> Dmg(CL2)=101.36, END(GC2)=22.0, SPD(TT1)=4.62, OnKillHeal=82.1->87.3
-[PASS] TC-DROP-01 | Kiểm tra thu thập 4 loại Vật phẩm rơi sau cân bằng (RedBall +15% HP, ItemEgg +25% HP & Tăng tốc, ItemBox +1 cấp Vũ khí) -> HP: 57->76, EggSpeedBuff=True, WeaponLvAfterBox=2
+[PASS] TC-DROP-01 | Kiểm tra thu thập 4 loại Vật phẩm rơi (RedBall +15% HP, ItemEgg +25% HP & Tăng tốc, ItemBox nâng đúng vũ khí chưa Max Lv.3->Lv.4) -> HP: 57->76, EggSpeedBuff=True, Box1=2, BoxSkipMax(Lv3->Lv4)=4
 [PASS] TC-STATUS-01 | Kiểm tra hiệu ứng trạng thái chiến đấu (Làm chậm Freezing, Bỏng lửa Burn, Chảy máu Bleed & Thanh tẩy) -> Applied=True, CleansedOnHeal=True
 [PASS] TC-SHOP-01 | Kiểm tra Thương gia xứ Astral (Merchant Shop) cộng chỉ số khởi điểm vĩnh viễn sau cân bằng -> Mercy w/ Shop Lv2: HP=170(130+40), STR=22(18+4), END=16(12+4), SPD=4.5(4.2+0.3)
 ---------------------------------------------------------------------

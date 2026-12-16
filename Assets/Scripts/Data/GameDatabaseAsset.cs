@@ -26,5 +26,24 @@ namespace GrindAndGlory
         public GameObject RedBallPrefab;
         public GameObject ItemEggPrefab;
         public GameObject ItemBoxPrefab;
+
+        [Header("7. Prefab Giao diện uGUI Kéo Thả (Canvas, Ô Trang bị, Chỉ báo, EventSystem)")]
+        public GameObject MenuUICanvasPrefab;
+        public GameObject GameplayUICanvasPrefab;
+        public GameObject GameOverUICanvasPrefab;
+        public GameObject MasterUICanvasPrefab;
+        public GameObject EventSystemPrefab;
+        public GameObject WeaponSlotUIPrefab;
+        public GameObject PassiveSlotUIPrefab;
+        public GameObject OffscreenIndicatorUIPrefab;
+
+        [Header("8. Prefab HUD Thế giới & Hiệu ứng Chiến đấu (VFX / Đạn đạo / Tâm ngắm)")]
+        public GameObject FloatingTextPopupPrefab;
+        public GameObject MouseCrosshairPrefab;
+        public GameObject MountedWeaponsRootPrefab;
+        public GameObject BossSkillZonePrefab;
+        public GameObject CombatProjectilePrefab;
+        public GameObject CombatAoEEffectPrefab;
+        public GameObject DashEchoPrefab;
     }
 }

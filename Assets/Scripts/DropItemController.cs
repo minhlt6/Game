@@ -22,6 +22,7 @@ namespace GrindAndGlory
         {
             if (!_spawnedByCode && Application.isPlaying)
             {
+                if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
                 _basePos = transform.position;
                 _bobPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
                 if (!ActiveDrops.Contains(this)) ActiveDrops.Add(this);
@@ -34,66 +35,38 @@ namespace GrindAndGlory
             Vector3 spawnPos = new Vector3(pos.x + offset.x, pos.y + offset.y, 0f);
 
             GameObject prefab = GameDatabase.GetDropPrefab(type);
-            GameObject go;
-            DropItemController ctrl;
-            SpriteRenderer sr;
+            if (prefab == null) return null;
 
-            if (prefab != null)
-            {
-                go = Instantiate(prefab, spawnPos, Quaternion.identity);
-                go.name = $"Drop_{type}";
-                ctrl = go.GetComponent<DropItemController>();
-                if (ctrl == null) ctrl = go.AddComponent<DropItemController>();
-                sr = go.GetComponent<SpriteRenderer>();
-                if (sr == null) sr = go.AddComponent<SpriteRenderer>();
-            }
-            else
-            {
-                go = new GameObject($"Drop_{type}");
-                go.transform.position = spawnPos;
-                sr = go.AddComponent<SpriteRenderer>();
-                ctrl = go.AddComponent<DropItemController>();
-            }
+            GameObject go = Instantiate(prefab, spawnPos, Quaternion.identity);
+            go.name = $"Drop_{type}";
+            DropItemController ctrl = go.GetComponent<DropItemController>();
+            SpriteRenderer sr = ctrl != null && ctrl._spriteRenderer != null ? ctrl._spriteRenderer : go.GetComponent<SpriteRenderer>();
 
-            sr.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(spawnPos.y, -5);
-            ctrl._spriteRenderer = sr;
-            ctrl._spawnedByCode = true;
-            ctrl.ItemType = type;
-            ctrl.ExpValue = expVal;
-            ctrl.GoldValue = goldVal;
-            ctrl._basePos = spawnPos;
-            ctrl._bobPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            if (sr != null)
+            {
+                sr.sortingOrder = MapEnvironmentBuilder.GetEntitySortingOrder(spawnPos.y, -5);
+            }
+            if (ctrl != null)
+            {
+                ctrl._spriteRenderer = sr;
+                ctrl._spawnedByCode = true;
+                ctrl.ItemType = type;
+                ctrl.ExpValue = expVal;
+                ctrl.GoldValue = goldVal;
+                ctrl._basePos = spawnPos;
+                ctrl._bobPhase = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            }
 
             SpriteAnimator existingAnim = go.GetComponent<SpriteAnimator>();
-            switch (type)
+            if (existingAnim != null)
             {
-                case DropItemType.EnergyCapsule:
-                {
-                    if (sr.sprite == null) sr.sprite = ResourceCache.GetSprite("Sprites/item_energy_capsules", 96f);
-                    SpriteAnimator anim = existingAnim != null ? existingAnim : go.AddComponent<SpriteAnimator>();
-                    anim.Initialize("energy_capsules", 96f, 8f, false, true, "idle");
-                    if (prefab == null) go.transform.localScale = Vector3.one * 0.72f;
-                    break;
-                }
-                case DropItemType.RedBall:
-                    if (sr.sprite == null) sr.sprite = ResourceCache.GetSprite("Sprites/item_redball", 32f);
-                    if (prefab == null) go.transform.localScale = Vector3.one * 0.9f;
-                    break;
-                case DropItemType.ItemEgg:
-                    if (sr.sprite == null) sr.sprite = ResourceCache.GetSprite("Sprites/item_egg", 84f);
-                    if (prefab == null) go.transform.localScale = Vector3.one * 0.85f;
-                    break;
-                case DropItemType.ItemBox:
-                {
-                    if (sr.sprite == null) sr.sprite = ResourceCache.GetSprite("Sprites/item_box", 72f);
-                    SpriteAnimator anim = existingAnim != null ? existingAnim : go.AddComponent<SpriteAnimator>();
-                    anim.Initialize("item_box", 72f, 8f, false, true, "idle");
-                    if (prefab == null) go.transform.localScale = Vector3.one * 1.05f;
-                    break;
-                }
+                if (type == DropItemType.EnergyCapsule)
+                    existingAnim.Initialize("energy_capsules", 96f, 8f, false, true, "idle");
+                else if (type == DropItemType.ItemBox)
+                    existingAnim.Initialize("item_box", 72f, 8f, false, true, "idle");
             }
 
-            if (!ActiveDrops.Contains(ctrl)) ActiveDrops.Add(ctrl);
+            if (ctrl != null && !ActiveDrops.Contains(ctrl)) ActiveDrops.Add(ctrl);
             return ctrl;
         }
 

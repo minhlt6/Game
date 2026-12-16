@@ -44,19 +44,6 @@ namespace GrindAndGlory
             Instance = this;
         }
 
-        public void SetStageMapPrefabs(GameObject[] prefabs)
-        {
-            _stageMapPrefabs = prefabs;
-        }
-
-        public void BindSceneMapInstance(GameObject sceneMapRoot, int stageNumber, Transform spawnPoint = null)
-        {
-            _mapRoot = sceneMapRoot;
-            _currentBuiltStageNumber = stageNumber;
-            _playerSpawnPoint = spawnPoint != null ? spawnPoint : FindSpawnPointInMap(sceneMapRoot);
-            RefreshObstaclesFromHierarchy(_mapRoot);
-        }
-
         public Vector2 GetPlayerSpawnPosition()
         {
             if (_playerSpawnPoint != null)
@@ -153,11 +140,7 @@ namespace GrindAndGlory
                 _currentBuiltStageNumber = stageNumber;
                 _playerSpawnPoint = FindSpawnPointInMap(_mapRoot);
                 RefreshObstaclesFromHierarchy(_mapRoot);
-                return;
             }
-
-            // 4. Dự phòng (Fallback): Sinh bản đồ bằng code nếu chưa có Prefab
-            BuildProceduralFallbackMap(stageNumber);
         }
 
         private void DestroyExistingStageMaps()
@@ -232,159 +215,6 @@ namespace GrindAndGlory
                     });
                 }
             }
-        }
-
-        private void BuildProceduralFallbackMap(int stageNumber)
-        {
-            _mapRoot = new GameObject($"Stage_{stageNumber}_MapEnvironment");
-            _currentBuiltStageNumber = stageNumber;
-
-            GameObject spawnObj = new GameObject("PlayerSpawnPoint");
-            spawnObj.transform.SetParent(_mapRoot.transform, false);
-            spawnObj.transform.position = Vector3.zero;
-            _playerSpawnPoint = spawnObj.transform;
-
-            StageDefinition stage = GameDatabase.GetStage(stageNumber);
-            Sprite mainGround = ResourceCache.GetSprite(stage.GroundSprite, 64f);
-            Sprite pathGround = ResourceCache.GetSprite(stage.PathSprite, 64f);
-
-            GameObject groundContainer = new GameObject("GroundTiles");
-            groundContainer.transform.SetParent(_mapRoot.transform, false);
-
-            for (int gx = -15; gx <= 15; gx++)
-            {
-                for (int gy = -11; gy <= 11; gy++)
-                {
-                    Vector3 pos = new Vector3(gx * 2f, gy * 2f, 0f);
-                    bool isPath = (Mathf.Abs(gx) <= 1 || Mathf.Abs(gy) <= 1 || (gx * gx + gy * gy <= 9));
-                    GameObject tile = new GameObject($"Tile_{gx}_{gy}");
-                    tile.transform.SetParent(groundContainer.transform, false);
-                    tile.transform.position = pos;
-
-                    SpriteRenderer sr = tile.AddComponent<SpriteRenderer>();
-                    sr.sprite = isPath ? pathGround : mainGround;
-                    sr.color = stage.AmbientTint;
-                    sr.sortingOrder = isPath ? -9995 : -10000;
-                }
-            }
-
-            GameObject borderContainer = new GameObject("MapBoundaryWalls");
-            borderContainer.transform.SetParent(_mapRoot.transform, false);
-
-            string[] borderSprites = GetStagePropSprites(stageNumber, true);
-            float minX = PlayableBounds.xMin - 1.2f;
-            float maxX = PlayableBounds.xMax + 1.2f;
-            float minY = PlayableBounds.yMin - 1.2f;
-            float maxY = PlayableBounds.yMax + 1.2f;
-
-            int idx = 0;
-            for (float x = minX; x <= maxX; x += 2.0f)
-            {
-                CreateBoundaryProp(borderContainer.transform, new Vector2(x, maxY), borderSprites[idx++ % borderSprites.Length]);
-                CreateBoundaryProp(borderContainer.transform, new Vector2(x, minY), borderSprites[idx++ % borderSprites.Length]);
-            }
-            for (float y = minY + 2.0f; y <= maxY - 2.0f; y += 2.0f)
-            {
-                CreateBoundaryProp(borderContainer.transform, new Vector2(minX, y), borderSprites[idx++ % borderSprites.Length]);
-                CreateBoundaryProp(borderContainer.transform, new Vector2(maxX, y), borderSprites[idx++ % borderSprites.Length]);
-            }
-
-            GameObject obsContainer = new GameObject("NaturalObstacles");
-            obsContainer.transform.SetParent(_mapRoot.transform, false);
-
-            string[] propSprites = GetStagePropSprites(stageNumber, false);
-            System.Random rng = new System.Random(stageNumber * 1337 + 42);
-            Vector2[] candidatePositions = GetDefaultInteriorObstaclePositions();
-
-            for (int i = 0; i < candidatePositions.Length; i++)
-            {
-                Vector2 pos = candidatePositions[i];
-                string spPath = propSprites[rng.Next(propSprites.Length)];
-                CreateInteriorObstacle(obsContainer.transform, pos, spPath, i);
-            }
-        }
-
-        public static Vector2[] GetDefaultInteriorObstaclePositions()
-        {
-            return new Vector2[]
-            {
-                new Vector2(-9f, 5.5f), new Vector2(9f, 5.5f),
-                new Vector2(-9f, -5.5f), new Vector2(9f, -5.5f),
-                new Vector2(-16f, 9f), new Vector2(16f, 9f),
-                new Vector2(-16f, -9f), new Vector2(16f, -9f),
-                new Vector2(0f, 9.5f), new Vector2(0f, -9.5f),
-                new Vector2(-14f, 0f), new Vector2(14f, 0f),
-                new Vector2(-5.5f, 11.5f), new Vector2(5.5f, 11.5f),
-                new Vector2(-5.5f, -11.5f), new Vector2(5.5f, -11.5f),
-                new Vector2(-19.5f, 4.5f), new Vector2(19.5f, 4.5f),
-                new Vector2(-19.5f, -4.5f), new Vector2(19.5f, -4.5f)
-            };
-        }
-
-        public static string[] GetStagePropSprites(int stageNumber, bool forBorder)
-        {
-            if (stageNumber == 1)
-            {
-                return forBorder
-                    ? new[] { "Maps/stage1_prop_00", "Maps/stage1_prop_01", "Maps/stage1_prop_02", "Maps/stage1_prop_03", "Maps/stage1_prop_04" }
-                    : new[] { "Maps/stage1_prop_00", "Maps/stage1_prop_01", "Maps/stage1_prop_02", "Maps/stage1_prop_03", "Maps/obstacle_03", "Maps/obstacle_11", "Maps/obstacle_36", "Maps/obstacle_39" };
-            }
-            if (stageNumber == 2)
-            {
-                return forBorder
-                    ? new[] { "Maps/stage2_prop_00", "Maps/stage2_prop_01", "Maps/stage2_prop_02", "Maps/obstacle_20", "Maps/obstacle_26" }
-                    : new[] { "Maps/stage2_prop_02", "Maps/stage2_prop_03", "Maps/obstacle_01", "Maps/obstacle_08", "Maps/obstacle_21", "Maps/obstacle_25", "Maps/obstacle_26", "Maps/obstacle_31" };
-            }
-            return forBorder
-                ? new[] { "Maps/obstacle_00", "Maps/obstacle_22", "Maps/obstacle_23", "Maps/obstacle_28", "Maps/obstacle_34" }
-                : new[] { "Maps/obstacle_00", "Maps/obstacle_05", "Maps/obstacle_18", "Maps/obstacle_24", "Maps/obstacle_28", "Maps/obstacle_29", "Maps/obstacle_34" };
-        }
-
-        private void CreateBoundaryProp(Transform parent, Vector2 pos, string spritePath)
-        {
-            GameObject go = new GameObject($"Border_{pos.x:0}_{pos.y:0}");
-            go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(pos.x, pos.y, 0f);
-
-            Sprite sp = ResourceCache.GetSprite(spritePath, 64f, new Vector2(0.5f, 0.2f));
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sp;
-            sr.sortingOrder = GetEntitySortingOrder(pos.y);
-
-            SceneObstacle so = go.AddComponent<SceneObstacle>();
-            so.IsBoundaryWall = true;
-        }
-
-        private void CreateInteriorObstacle(Transform parent, Vector2 pos, string spritePath, int index)
-        {
-            GameObject go = new GameObject($"Obstacle_{index:00}");
-            go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(pos.x, pos.y, 0f);
-
-            Sprite sp = ResourceCache.GetSprite(spritePath, 64f, new Vector2(0.5f, 0.2f));
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sp;
-            sr.sortingOrder = GetEntitySortingOrder(pos.y);
-
-            if (sp != null && sp.rect.height > 180f)
-            {
-                go.transform.localScale = Vector3.one * 0.7f;
-            }
-
-            float radius = 0.72f;
-            CircleCollider2D col = go.AddComponent<CircleCollider2D>();
-            col.radius = radius;
-
-            SceneObstacle so = go.AddComponent<SceneObstacle>();
-            so.IsBoundaryWall = false;
-            so.CollisionRadius = radius;
-
-            Obstacles.Add(new MapObstacle
-            {
-                Position = pos,
-                Radius = radius,
-                VisualObject = go
-            });
         }
 
         public Vector2 ClampAndResolveMovement(Vector2 desiredPos, float entityRadius = 0.42f)

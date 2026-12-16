@@ -108,17 +108,6 @@ namespace GrindAndGlory
             DropItemController.ActiveDrops.Clear();
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void AutoBootstrap()
-        {
-            if (DisableAutoBootstrapForTests) return;
-            if (FindAnyObjectByType<GrindAndGloryManager>() == null)
-            {
-                GameObject root = new GameObject("GrindAndGlory_GameSystem");
-                root.AddComponent<GrindAndGloryManager>();
-            }
-        }
-
         [Header("1. Cơ sở Dữ liệu Kéo thả (Master ScriptableObject)")]
         [SerializeField] private GameDatabaseAsset _databaseAsset;
 
@@ -181,7 +170,10 @@ namespace GrindAndGlory
 
         private float _spawnTimer;
         private int _pendingLevelUps;
+        private int _lastCardSelectFrame = -1;
         private List<UpgradeOption> _currentUpgradeChoices = new List<UpgradeOption>();
+
+        public int PendingLevelUps => _pendingLevelUps;
 
         public void TriggerCameraShake(float intensity, float duration = 0.18f)
         {
@@ -224,18 +216,6 @@ namespace GrindAndGlory
                 : (GameDatabase.Weapons.TryGetValue(bestId, out WeaponDefinition w) ? w.DisplayName : bestId);
             float share = TotalDamageDealt > 0.1f ? (bestDmg / TotalDamageDealt) * 100f : 100f;
             return $"{displayName} ({Mathf.RoundToInt(bestDmg):N0} DMG — {share:0.#}%)";
-        }
-
-        public void SetInspectorReferences(GameDatabaseAsset dbAsset, Camera cam, AudioManager audio, MapEnvironmentBuilder map, GrindAndGloryUI ui, GameFlowState initialState, HeroId hero, int stage)
-        {
-            _databaseAsset = dbAsset;
-            _mainCamera = cam;
-            _audioManager = audio;
-            _mapBuilder = map;
-            _ui = ui;
-            _state = initialState;
-            _selectedHero = hero;
-            _selectedStageNumber = Mathf.Clamp(stage, 1, 3);
         }
 
         private void Awake()
@@ -329,32 +309,37 @@ namespace GrindAndGlory
         private void EnsureCoreComponents(bool createMapBuilderIfMissing = true)
         {
             if (_mainCamera == null) _mainCamera = Camera.main;
-            if (_mainCamera == null)
-            {
-                GameObject camObj = new GameObject("Main Camera");
-                camObj.tag = "MainCamera";
-                _mainCamera = camObj.AddComponent<Camera>();
-                camObj.AddComponent<AudioListener>();
-                _mainCamera.orthographic = true;
-                _mainCamera.orthographicSize = 8.2f;
-                _mainCamera.backgroundColor = new Color(0.03f, 0.04f, 0.08f, 1f);
-                _mainCamera.transform.position = new Vector3(0f, 0f, -10f);
-            }
+            if (_mainCamera == null) _mainCamera = FindAnyObjectByType<Camera>();
 
             if (_audioManager == null) _audioManager = GetComponent<AudioManager>();
-            if (_audioManager == null) _audioManager = gameObject.AddComponent<AudioManager>();
+            if (_audioManager == null) _audioManager = FindAnyObjectByType<AudioManager>();
 
+            string activeScene = SceneManager.GetActiveScene().name;
             if (_mapBuilder == null) _mapBuilder = GetComponent<MapEnvironmentBuilder>();
-            if (_mapBuilder == null && createMapBuilderIfMissing && !IsUiOnlyScene(SceneManager.GetActiveScene().name))
+            if (_mapBuilder == null && createMapBuilderIfMissing && !IsUiOnlyScene(activeScene))
             {
-                _mapBuilder = gameObject.AddComponent<MapEnvironmentBuilder>();
+                _mapBuilder = FindAnyObjectByType<MapEnvironmentBuilder>();
             }
 
             if (_ui == null) _ui = GetComponent<GrindAndGloryUI>();
             if (_ui == null) _ui = FindAnyObjectByType<GrindAndGloryUI>();
-            if (_ui == null) _ui = gameObject.AddComponent<GrindAndGloryUI>();
+            if (_ui == null)
+            {
+                UISceneScope scope = IsMainMenuScene(activeScene) ? UISceneScope.MenuOnly
+                    : (IsGameOverScene(activeScene) ? UISceneScope.GameOverOnly : UISceneScope.GameplayOnly);
+                GameObject canvasPrefab = GameDatabase.GetUICanvasPrefab(scope);
+                if (canvasPrefab != null)
+                {
+                    GameObject inst = Instantiate(canvasPrefab);
+                    inst.name = "Canvas_GrindAndGloryUI";
+                    _ui = inst.GetComponent<GrindAndGloryUI>();
+                }
+            }
 
-            _ui.InitializeUI(this, forceRebuildHierarchy: false);
+            if (_ui != null)
+            {
+                _ui.InitializeUI(this);
+            }
         }
 
         public void OpenMainMenu()
@@ -545,21 +530,14 @@ namespace GrindAndGlory
             else
             {
                 GameObject heroPrefab = GameDatabase.GetHeroPrefab(SelectedHero);
-                GameObject playerObj;
+                activePlayer = null;
                 if (heroPrefab != null)
                 {
-                    playerObj = Instantiate(heroPrefab, new Vector3(spawnPos.x, spawnPos.y, 0f), Quaternion.identity);
+                    GameObject playerObj = Instantiate(heroPrefab, new Vector3(spawnPos.x, spawnPos.y, 0f), Quaternion.identity);
                     playerObj.name = $"Player_{SelectedHero}";
+                    activePlayer = playerObj.GetComponent<PlayerController>();
+                    if (activePlayer != null) activePlayer.InitializeHero(SelectedHero);
                 }
-                else
-                {
-                    playerObj = new GameObject($"Player_{SelectedHero}");
-                    playerObj.transform.position = new Vector3(spawnPos.x, spawnPos.y, 0f);
-                }
-
-                activePlayer = playerObj.GetComponent<PlayerController>();
-                if (activePlayer == null) activePlayer = playerObj.AddComponent<PlayerController>();
-                activePlayer.InitializeHero(SelectedHero);
             }
 
             // Căn giữa Camera ngay lập tức về vị trí Nhân vật mới sinh
@@ -576,11 +554,15 @@ namespace GrindAndGlory
                 SpawnRegularMonsterAroundPlayer();
             }
 
-            // 4. Phát nhạc nền màn chơi & hiển thị HUD
+            // 4. Phát nhạc nền màn chơi (ưu tiên AudioClip kéo thả trên StageDataAsset) & hiển thị HUD
             State = GameFlowState.Playing;
             if (AudioManager.Instance != null)
             {
-                AudioManager.Instance.PlayBgm(CurrentStage.BgmTrack);
+                AudioClip customStageClip = GameDatabase.GetStageBgmClip(SelectedStageNumber);
+                if (customStageClip != null)
+                    AudioManager.Instance.PlayBgmClip(customStageClip, CurrentStage.BgmTrack);
+                else
+                    AudioManager.Instance.PlayBgm(CurrentStage.BgmTrack);
             }
             if (_ui != null)
             {
@@ -1041,12 +1023,19 @@ namespace GrindAndGlory
         {
             if (State != GameFlowState.LevelUpSelection) return;
             if (index < 0 || index >= _currentUpgradeChoices.Count) return;
+            if (Application.isPlaying && Time.frameCount == _lastCardSelectFrame) return;
+            _lastCardSelectFrame = Application.isPlaying ? Time.frameCount : -1;
 
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx("sfx_button", 0.85f);
             UpgradeOption chosen = _currentUpgradeChoices[index];
             if (PlayerController.Instance != null)
             {
                 PlayerController.Instance.ApplyUpgradeOption(chosen);
+                FloatingTextPopup.Spawn(
+                    PlayerController.Instance.transform.position + Vector3.up * 0.45f,
+                    chosen.Title,
+                    new Color(0.55f, 1f, 0.78f),
+                    0.14f);
             }
 
             if (_pendingLevelUps > 0)

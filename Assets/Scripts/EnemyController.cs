@@ -25,8 +25,8 @@ namespace GrindAndGlory
         [SerializeField] private SpriteAnimator _animator;
         [SerializeField] private Transform _hpBarFill;
         [SerializeField] private GameObject _hpBarRoot;
-        private GameObject _burnVfxObj;
-        private GameObject _freezeVfxObj;
+        [SerializeField] private GameObject _freezeVfxObj;
+        [SerializeField] private GameObject _burnVfxObj;
         private bool _initializedByCode;
 
         private float _contactCooldown;
@@ -49,16 +49,6 @@ namespace GrindAndGlory
         private int _bossPatternStep;
         private string _lastHitWeaponId;
         private float _lastHitTime = -10f;
-
-        public void SetInspectorMonsterConfig(MonsterDataAsset asset, string monsterId, SpriteRenderer sr, SpriteAnimator anim, GameObject hpRoot, Transform hpFill)
-        {
-            _monsterDataAsset = asset;
-            _presetMonsterId = monsterId;
-            _spriteRenderer = sr;
-            _animator = anim;
-            _hpBarRoot = hpRoot;
-            _hpBarFill = hpFill;
-        }
 
         private void Start()
         {
@@ -102,7 +92,7 @@ namespace GrindAndGlory
             CurrentHP = MaxHP;
             _specialAttackTimer = def.Category == MonsterCategory.Regular ? UnityEngine.Random.Range(1.8f, 3.5f) : 1.0f;
 
-            CreateWorldHealthBar(def.Category != MonsterCategory.Regular);
+            BindWorldHealthBarAndVfx();
             if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
         }
 
@@ -114,67 +104,39 @@ namespace GrindAndGlory
             }
 
             GameObject prefab = GameDatabase.GetMonsterPrefab(def.Id);
-            GameObject go;
-            EnemyController enemy;
+            if (prefab == null) return null;
 
-            if (prefab != null)
+            GameObject go = Instantiate(prefab, new Vector3(position.x, position.y, 0f), Quaternion.identity);
+            go.name = $"Enemy_{def.Id}";
+            EnemyController enemy = go.GetComponent<EnemyController>();
+            if (enemy != null)
             {
-                go = Instantiate(prefab, new Vector3(position.x, position.y, 0f), Quaternion.identity);
-                go.name = $"Enemy_{def.Id}";
-                enemy = go.GetComponent<EnemyController>();
-                if (enemy == null) enemy = go.AddComponent<EnemyController>();
+                enemy.InitializeEnemyRuntime(def, difficultyScale, attackScale, armorScale);
             }
-            else
-            {
-                go = new GameObject($"Enemy_{def.Id}");
-                go.transform.position = new Vector3(position.x, position.y, 0f);
-                enemy = go.AddComponent<EnemyController>();
-            }
-
-            enemy.InitializeEnemyRuntime(def, difficultyScale, attackScale, armorScale);
             return enemy;
         }
 
-        private void CreateWorldHealthBar(bool isBoss)
+        private void BindWorldHealthBarAndVfx()
         {
             if (_hpBarRoot == null)
             {
                 Transform existing = transform.Find("HPBar");
                 if (existing != null) _hpBarRoot = existing.gameObject;
             }
-            if (_hpBarRoot != null)
+            if (_hpBarRoot != null && _hpBarFill == null)
             {
-                if (_hpBarFill == null) _hpBarFill = _hpBarRoot.transform.Find("Fill");
-                if (_hpBarFill != null) return;
+                _hpBarFill = _hpBarRoot.transform.Find("Fill");
             }
-
-            _hpBarRoot = new GameObject("HPBar");
-            _hpBarRoot.transform.SetParent(transform, false);
-            float yOffset = isBoss ? -0.35f : -0.22f;
-            float width = isBoss ? 1.8f : 0.85f;
-            float height = isBoss ? 0.16f : 0.10f;
-            _hpBarRoot.transform.localPosition = new Vector3(0f, yOffset, 0f);
-
-            Sprite white = ResourceCache.GetWhiteSprite();
-
-            GameObject bg = new GameObject("BG");
-            bg.transform.SetParent(_hpBarRoot.transform, false);
-            bg.transform.localScale = new Vector3(width, height, 1f);
-            SpriteRenderer bgsr = bg.AddComponent<SpriteRenderer>();
-            bgsr.sprite = white;
-            bgsr.color = new Color(0.1f, 0.1f, 0.12f, 0.85f);
-            bgsr.sortingOrder = 2000;
-
-            GameObject fill = new GameObject("Fill");
-            fill.transform.SetParent(_hpBarRoot.transform, false);
-            fill.transform.localPosition = Vector3.zero;
-            fill.transform.localScale = new Vector3(width, height * 0.8f, 1f);
-            SpriteRenderer fsr = fill.AddComponent<SpriteRenderer>();
-            fsr.sprite = white;
-            fsr.color = isBoss ? new Color(0.95f, 0.2f, 0.25f, 1f) : new Color(0.9f, 0.3f, 0.2f, 0.95f);
-            fsr.sortingOrder = 2001;
-
-            _hpBarFill = fill.transform;
+            if (_freezeVfxObj == null)
+            {
+                Transform fr = transform.Find("FreezingVFX");
+                if (fr != null) _freezeVfxObj = fr.gameObject;
+            }
+            if (_burnVfxObj == null)
+            {
+                Transform br = transform.Find("BurnVFX");
+                if (br != null) _burnVfxObj = br.gameObject;
+            }
         }
 
         private void OnDestroy()
@@ -417,16 +379,10 @@ namespace GrindAndGlory
 
             if (_freezeVfxObj == null)
             {
-                _freezeVfxObj = new GameObject("FreezingVFX");
-                _freezeVfxObj.transform.SetParent(transform, false);
-                _freezeVfxObj.transform.localPosition = new Vector3(0f, 0.38f, 0f);
-                _freezeVfxObj.transform.localScale = Vector3.one * 0.85f;
-                SpriteRenderer sr = _freezeVfxObj.AddComponent<SpriteRenderer>();
-                sr.sprite = ResourceCache.GetSprite("Sprites/fx_ice_burst", 48f);
-                sr.color = new Color(0.65f, 0.95f, 1f, 0.9f);
-                sr.sortingOrder = 2200;
+                Transform fr = transform.Find("FreezingVFX");
+                if (fr != null) _freezeVfxObj = fr.gameObject;
             }
-            _freezeVfxObj.SetActive(true);
+            if (_freezeVfxObj != null) _freezeVfxObj.SetActive(true);
             UpdateTintColor();
         }
 
@@ -439,16 +395,15 @@ namespace GrindAndGlory
 
             if (_burnVfxObj == null)
             {
-                _burnVfxObj = new GameObject("BurnVFX");
-                _burnVfxObj.transform.SetParent(transform, false);
-                _burnVfxObj.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-                _burnVfxObj.transform.localScale = Vector3.one * 0.75f;
-                SpriteRenderer sr = _burnVfxObj.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = 2205;
-                SpriteAnimator anim = _burnVfxObj.AddComponent<SpriteAnimator>();
-                anim.Initialize("burn", 64f, 12f, false, true, "attack");
+                Transform br = transform.Find("BurnVFX");
+                if (br != null) _burnVfxObj = br.gameObject;
             }
-            _burnVfxObj.SetActive(true);
+            if (_burnVfxObj != null)
+            {
+                _burnVfxObj.SetActive(true);
+                SpriteAnimator anim = _burnVfxObj.GetComponent<SpriteAnimator>();
+                if (anim != null) anim.Initialize("burn", 64f, 12f, false, true, "attack");
+            }
             UpdateTintColor();
         }
 

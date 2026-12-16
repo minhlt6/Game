@@ -6,8 +6,11 @@ namespace GrindAndGlory
     {
         public static AudioManager Instance { get; private set; }
 
-        private AudioSource _bgmSource;
-        private AudioSource _sfxSource;
+        [Header("Nguồn Âm thanh Kéo thả trên Scene (BGM & SFX AudioSources)")]
+        [SerializeField] private AudioSource _bgmSource;
+        [SerializeField] private AudioSource _sfxSource;
+        [SerializeField] private AudioClip _defaultBgmClip;
+
         private string _currentBgmPath = "";
 
         public float BgmVolume { get; private set; } = 0.55f;
@@ -30,15 +33,25 @@ namespace GrindAndGlory
             BgmVolume = SaveSystem.Data.BgmVolume;
             SfxVolume = SaveSystem.Data.SfxVolume;
 
-            _bgmSource = gameObject.AddComponent<AudioSource>();
-            _bgmSource.loop = true;
-            _bgmSource.playOnAwake = false;
-            _bgmSource.volume = BgmVolume;
+            if (_bgmSource == null || _sfxSource == null)
+            {
+                AudioSource[] existing = GetComponents<AudioSource>();
+                if (_bgmSource == null && existing.Length > 0) _bgmSource = existing[0];
+                if (_sfxSource == null && existing.Length > 1) _sfxSource = existing[1];
+            }
 
-            _sfxSource = gameObject.AddComponent<AudioSource>();
-            _sfxSource.loop = false;
-            _sfxSource.playOnAwake = false;
-            _sfxSource.volume = SfxVolume;
+            if (_bgmSource != null)
+            {
+                _bgmSource.loop = true;
+                _bgmSource.playOnAwake = false;
+                _bgmSource.volume = BgmVolume;
+            }
+            if (_sfxSource != null)
+            {
+                _sfxSource.loop = false;
+                _sfxSource.playOnAwake = false;
+                _sfxSource.volume = SfxVolume;
+            }
         }
 
         private void OnDestroy()
@@ -62,18 +75,27 @@ namespace GrindAndGlory
             SaveSystem.Save();
         }
 
+        public void PlayBgmClip(AudioClip clip, string trackKey = "")
+        {
+            if (clip == null || _bgmSource == null) return;
+            string resolvedKey = string.IsNullOrEmpty(trackKey) ? clip.name : trackKey;
+            if (_currentBgmPath == resolvedKey && _bgmSource.isPlaying) return;
+
+            _currentBgmPath = resolvedKey;
+            _bgmSource.clip = clip;
+            _bgmSource.volume = BgmVolume;
+            _bgmSource.Play();
+        }
+
         public void PlayBgm(string resourcePath)
         {
-            if (string.IsNullOrEmpty(resourcePath)) return;
-            if (_currentBgmPath == resourcePath && _bgmSource != null && _bgmSource.isPlaying) return;
+            if (_bgmSource == null) return;
+            if (!string.IsNullOrEmpty(resourcePath) && _currentBgmPath == resourcePath && _bgmSource.isPlaying) return;
 
-            AudioClip clip = ResourceCache.GetAudio(resourcePath);
-            if (clip != null && _bgmSource != null)
+            AudioClip clip = !string.IsNullOrEmpty(resourcePath) ? ResourceCache.GetAudio(resourcePath) : _defaultBgmClip;
+            if (clip != null)
             {
-                _currentBgmPath = resourcePath;
-                _bgmSource.clip = clip;
-                _bgmSource.volume = BgmVolume;
-                _bgmSource.Play();
+                PlayBgmClip(clip, resourcePath);
             }
         }
 

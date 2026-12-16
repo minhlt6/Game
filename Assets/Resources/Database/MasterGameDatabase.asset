@@ -54,3 +54,18 @@ MonoBehaviour:
   RedBallPrefab: {fileID: 3318346295587222737, guid: 176f40d6517b76745ae096faed1f4bd3, type: 3}
   ItemEggPrefab: {fileID: 8452446728136846630, guid: d42940024e0cc184db4a6edba13de283, type: 3}
   ItemBoxPrefab: {fileID: 4175794496546534093, guid: 9ee413a2731186e4fbf13831b23f44c0, type: 3}
+  MenuUICanvasPrefab: {fileID: 4321524336470291158, guid: 976b91abf50ac5140aecb9feb2ea5780, type: 3}
+  GameplayUICanvasPrefab: {fileID: 2287682020144618969, guid: 792c57bb947b0744dab3ef2ed257164a, type: 3}
+  GameOverUICanvasPrefab: {fileID: 6523251403920461424, guid: b8ba652e7a746a641bf41bf060439577, type: 3}
+  MasterUICanvasPrefab: {fileID: 4855100138880314083, guid: 84cc0a77dbd708c41a95e9303bb93066, type: 3}
+  EventSystemPrefab: {fileID: 2798421804720257099, guid: d7025a411060a294c8dbe868013b4c14, type: 3}
+  WeaponSlotUIPrefab: {fileID: 800169964189491744, guid: 8a46217e49ad5ff4284c44ecc64b43bf, type: 3}
+  PassiveSlotUIPrefab: {fileID: 2235230901742395523, guid: 285492c90ccf5ca41b8f3b9a73f8d18c, type: 3}
+  OffscreenIndicatorUIPrefab: {fileID: 854149444518116599, guid: a76da8beff43c844ebac154d0fcbb620, type: 3}
+  FloatingTextPopupPrefab: {fileID: 3669437217945152205, guid: d9e01c385ee85dc41a9a62c12e755a6f, type: 3}
+  MouseCrosshairPrefab: {fileID: 1187714269380535868, guid: 68fdcd4024061e9469273c49dbae4b01, type: 3}
+  MountedWeaponsRootPrefab: {fileID: 245211217129417693, guid: 8c671d5b833a6de41b306647f71ac3f0, type: 3}
+  BossSkillZonePrefab: {fileID: 3102534664854691945, guid: 2b050550296fb9345ada2c2b67c39406, type: 3}
+  CombatProjectilePrefab: {fileID: 7214861315136008046, guid: 7d0f72f22d254dc41ac3fcf027877fcc, type: 3}
+  CombatAoEEffectPrefab: {fileID: 4621870824667235837, guid: 196a632c0ddda3448a76445fcdc3beaf, type: 3}
+  DashEchoPrefab: {fileID: 5419810991377433016, guid: 103c74ec9c46f5e4986b660468793c62, type: 3}

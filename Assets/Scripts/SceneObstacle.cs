@@ -23,11 +23,6 @@ namespace GrindAndGlory
 
         private Vector3 _lastPos;
 
-        public void SetShadowRenderer(SpriteRenderer shadowRenderer)
-        {
-            _baseShadowRenderer = shadowRenderer;
-        }
-
         private void OnEnable()
         {
             SyncVisualAndCollider();

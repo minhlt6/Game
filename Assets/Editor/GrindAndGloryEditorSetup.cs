@@ -19,14 +19,7 @@ namespace GrindAndGlory.Editor
             // Giữ nguyên bố cục Kéo thả trên Scene của người dùng, không tự động ghi đè khi mở Scene!
         }
 
-        [MenuItem("Grind and Glory/1. Khởi tạo & Cập nhật Scene Kéo Thả (Setup Drag-and-Drop Scenes)")]
-        public static void SetupScenesMenu()
-        {
-            string log = GrindAndGloryDragDropBuilder.BuildAllDragAndDropAssetsAndScenes();
-            Debug.Log(log);
-        }
-
-        [MenuItem("Grind and Glory/2. Chạy Kiểm thử Tự động 20 Test Cases (Run Automated Tests)")]
+        [MenuItem("Grind and Glory/1. Chạy Kiểm thử Tự động 20 Test Cases (Run Automated Tests)")]
         public static void RunTestsMenu()
         {
             string report = RunComprehensiveTestSuite();
@@ -35,7 +28,7 @@ namespace GrindAndGlory.Editor
             Debug.Log(report);
         }
 
-        [MenuItem("Grind and Glory/3. Mở khóa 3 Màn chơi & +5000 Gold (Demo Unlock)")]
+        [MenuItem("Grind and Glory/2. Mở khóa 3 Màn chơi & +5000 Gold (Demo Unlock)")]
         public static void UnlockDemoMenu()
         {
             PlayerPrefs.SetInt("GG_UnlockedStage", 3);
@@ -49,10 +42,9 @@ namespace GrindAndGlory.Editor
             Debug.Log("[Grind and Glory] Đã mở khóa toàn bộ 3 Màn chơi và cộng thêm +5,000 Gold!");
         }
 
-        [MenuItem("Grind and Glory/4. Đóng gói File Chạy .EXE (Build Windows Standalone)")]
+        [MenuItem("Grind and Glory/3. Đóng gói File Chạy .EXE (Build Windows Standalone)")]
         public static void BuildWindowsStandaloneMenu()
         {
-            SetupGameScenes();
             string buildFolder = Path.Combine(Application.dataPath, "..", "Build_Windows");
             Directory.CreateDirectory(buildFolder);
             string exePath = Path.Combine(buildFolder, "GrindAndGlory.exe");
@@ -83,51 +75,41 @@ namespace GrindAndGlory.Editor
             }
         }
 
-        [MenuItem("Grind and Glory/5. Mở Scene: Menu Chính (MainMenuScene)")]
-        public static void OpenMainMenuSceneEditor()
+        [MenuItem("Grind and Glory/4. Mở Scene: Menu Chính (MainMenuScene)")]
+        public static void OpenMainMenuSceneEditor() => OpenExistingScene("Assets/Scenes/MainMenuScene.unity");
+
+        [MenuItem("Grind and Glory/5. Mở Scene: Màn 1 — Khu Rừng Astral (Stage1_ForestScene)")]
+        public static void OpenStage1SceneEditor() => OpenExistingScene("Assets/Scenes/Stage1_ForestScene.unity");
+
+        [MenuItem("Grind and Glory/6. Mở Scene: Màn 2 — Lâu Đài Bóng Tối (Stage2_CastleScene)")]
+        public static void OpenStage2SceneEditor() => OpenExistingScene("Assets/Scenes/Stage2_CastleScene.unity");
+
+        [MenuItem("Grind and Glory/7. Mở Scene: Màn 3 — Cổng Địa Ngục (Stage3_HellGateScene)")]
+        public static void OpenStage3SceneEditor() => OpenExistingScene("Assets/Scenes/Stage3_HellGateScene.unity");
+
+        [MenuItem("Grind and Glory/8. Mở Scene: Thất Bại — Game Over (GameOverScene)")]
+        public static void OpenGameOverSceneEditor() => OpenExistingScene("Assets/Scenes/GameOverScene.unity");
+
+        private static void OpenExistingScene(string scenePath)
         {
-            if (!File.Exists("Assets/Scenes/MainMenuScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/MainMenuScene.unity");
+            if (!File.Exists(scenePath))
+            {
+                Debug.LogError($"[Grind and Glory] Không tìm thấy Scene tại: {scenePath}");
+                return;
+            }
+            EditorSceneManager.OpenScene(scenePath);
         }
 
-        [MenuItem("Grind and Glory/6. Mở Scene: Màn 1 — Khu Rừng Astral (Stage1_ForestScene)")]
-        public static void OpenStage1SceneEditor()
-        {
-            if (!File.Exists("Assets/Scenes/Stage1_ForestScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/Stage1_ForestScene.unity");
-        }
-
-        [MenuItem("Grind and Glory/7. Mở Scene: Màn 2 — Lâu Đài Bóng Tối (Stage2_CastleScene)")]
-        public static void OpenStage2SceneEditor()
-        {
-            if (!File.Exists("Assets/Scenes/Stage2_CastleScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/Stage2_CastleScene.unity");
-        }
-
-        [MenuItem("Grind and Glory/8. Mở Scene: Màn 3 — Cổng Địa Ngục (Stage3_HellGateScene)")]
-        public static void OpenStage3SceneEditor()
-        {
-            if (!File.Exists("Assets/Scenes/Stage3_HellGateScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/Stage3_HellGateScene.unity");
-        }
-
-        [MenuItem("Grind and Glory/9. Mở Scene: Thất Bại — Game Over (GameOverScene)")]
-        public static void OpenGameOverSceneEditor()
-        {
-            if (!File.Exists("Assets/Scenes/GameOverScene.unity")) SetupGameScenes();
-            EditorSceneManager.OpenScene("Assets/Scenes/GameOverScene.unity");
-        }
-
-        [MenuItem("Grind and Glory/10. Xem UI trên Scene hiện tại: Menu Chính")]
+        [MenuItem("Grind and Glory/9. Xem UI trên Scene hiện tại: Menu Chính")]
         public static void PreviewMainMenuInScene() => SetActiveScenePreview(GameFlowState.MainMenu);
 
-        [MenuItem("Grind and Glory/11. Xem UI trên Scene hiện tại: Chọn Tướng & Màn Chơi")]
+        [MenuItem("Grind and Glory/10. Xem UI trên Scene hiện tại: Chọn Tướng & Màn Chơi")]
         public static void PreviewSetupInScene() => SetActiveScenePreview(GameFlowState.PreGameSetup);
 
-        [MenuItem("Grind and Glory/12. Xem UI trên Scene hiện tại: Cửa Hàng Thương Gia")]
+        [MenuItem("Grind and Glory/11. Xem UI trên Scene hiện tại: Cửa Hàng Thương Gia")]
         public static void PreviewMerchantInScene() => SetActiveScenePreview(GameFlowState.MerchantShop);
 
-        [MenuItem("Grind and Glory/13. Xem UI trên Scene hiện tại: Đấu Trường & HUD")]
+        [MenuItem("Grind and Glory/12. Xem UI trên Scene hiện tại: Đấu Trường & HUD")]
         public static void PreviewGameplayInScene() => SetActiveScenePreview(GameFlowState.Playing);
 
         private static void SetActiveScenePreview(GameFlowState state)
@@ -144,31 +126,18 @@ namespace GrindAndGlory.Editor
         {
             try
             {
-                Debug.Log("=== [Grind and Glory] Bắt đầu cấu hình Project, tạo Scene và chạy Kiểm thử Tự động (20 Test Cases) ===");
-                ConfigureSpriteImporters();
-                SetupGameScenes();
+                Debug.Log("=== [Grind and Glory] Chạy Kiểm thử Tự động (20 Test Cases) trên Kiến trúc Kéo Thả ===");
+                GameDatabase.SyncFromDatabaseAsset();
                 string report = RunComprehensiveTestSuite();
                 string reportPath = Path.Combine(Application.dataPath, "..", "TestResults_Summary.txt");
                 File.WriteAllText(reportPath, report, Encoding.UTF8);
-                Debug.Log("=== [Grind and Glory] Hoàn tất ConfigureAndVerifyAll thành công! ===");
+                Debug.Log("=== [Grind and Glory] Hoàn tất Kiểm thử 20/20 Test Cases thành công! ===");
             }
             catch (Exception ex)
             {
                 Debug.LogError("[Grind and Glory] Lỗi trong ConfigureAndVerifyAll: " + ex);
                 EditorApplication.Exit(1);
             }
-        }
-
-        private static void ConfigureSpriteImporters()
-        {
-            string[] folders = { "Assets/Resources/Sprites", "Assets/Resources/Maps", "Assets/Resources/Animations" };
-            string[] guids = AssetDatabase.FindAssets("t:Texture2D", folders);
-            Debug.Log($"[Grind and Glory] Đã xác nhận {guids.Length} Pixel Art textures trong Resources.");
-        }
-
-        public static void SetupGameScenes()
-        {
-            GrindAndGloryDragDropBuilder.BuildAllDragAndDropAssetsAndScenes();
         }
 
         public static string RunComprehensiveTestSuite()
@@ -389,15 +358,27 @@ namespace GrindAndGlory.Editor
                 testPlayer.CurrentLevel == 2 && choices.Count == 3 && hasHeldWeapon && northEdgeSorting > 0,
                 $"Player reached Lv.{testPlayer.CurrentLevel}, HeldWeapon={hasHeldWeapon}, NorthY16Sort={northEdgeSorting} (> Ground -10000)");
 
-            // 8. Kiểm thử Nâng cấp Vũ khí từ Lv.1 -> Lv.5 và giới hạn Max Level 5
+            // 8. Kiểm thử Nâng cấp Vũ khí từ Lv.1 -> Lv.5, mô phỏng 45 lượt bốc thẻ liên tiếp (không kẹt ở Lv.3, tối đa 6 ô HUD)
             testPlayer.InitializeHero(HeroId.Mercy); // Reset Lv.1 (STR=18, weapon_00 Lv.1, Base=38)
+            for (int step = 0; step < 45; step++)
+            {
+                var simCards = testPlayer.GenerateUpgradeChoices();
+                testPlayer.ApplyUpgradeOption(simCards[0]);
+            }
+            bool allSixWeaponsMaxLv5 = testPlayer.WeaponOrder.Count == PlayerController.MaxWeaponSlots;
+            foreach (string equippedWid in testPlayer.WeaponOrder)
+            {
+                if (testPlayer.GetWeaponLevel(equippedWid) != 5) allSixWeaponsMaxLv5 = false;
+            }
+
+            testPlayer.InitializeHero(HeroId.Mercy); // Reset Lv.1 để kiểm tra chính xác công thức sát thương Lv.1 -> Lv.5
             float dmgW1 = testPlayer.GetComputedWeaponDamage("weapon_00"); // (38 + 18*0.8)*1.0 = 52.4
             for (int k = 0; k < 6; k++) testPlayer.EquipOrUpgradeWeapon("weapon_00"); // Upgrade to max Lv.5
             int maxWeaponLv = testPlayer.GetWeaponLevel("weapon_00");
             float dmgW5 = testPlayer.GetComputedWeaponDamage("weapon_00"); // 52.4 * (1 + 0.14*4) = 52.4 * 1.56 = 81.744
-            AssertTest("TC-UPG-01", "Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (giới hạn tối đa Lv.5 & sát thương tăng đúng công thức mới)",
-                maxWeaponLv == 5 && Mathf.Abs(dmgW1 - 52.4f) < 0.02f && Mathf.Abs(dmgW5 - 81.744f) < 0.05f,
-                $"Weapon Lv={maxWeaponLv}/5, Dmg Lv1={dmgW1:F1} -> Dmg Lv5={dmgW5:F2}");
+            AssertTest("TC-UPG-01", "Kiểm tra nâng cấp Vũ khí từ Lv.1 -> Lv.5 (6/6 ô đạt Lv.5 không kẹt cấp & sát thương tăng đúng công thức)",
+                allSixWeaponsMaxLv5 && maxWeaponLv == 5 && Mathf.Abs(dmgW1 - 52.4f) < 0.02f && Mathf.Abs(dmgW5 - 81.744f) < 0.05f,
+                $"FullSim6SlotsMax5={allSixWeaponsMaxLv5}, Weapon Lv={maxWeaponLv}/5, Dmg Lv1={dmgW1:F1} -> Dmg Lv5={dmgW5:F2}");
 
             // 9. Kiểm thử Nâng cấp 5 Kỹ năng Nội tại (Lv.1 -> Lv.2, kèm Hồi Phục Hút Sinh Lực mỗi 12 kills)
             testPlayer.EquipOrUpgradePassive("cuong_luc"); // Lv.1 (+12%)
@@ -443,13 +424,21 @@ namespace GrindAndGlory.Editor
             UnityEngine.Object.DestroyImmediate(eggDrop.gameObject);
 
             DropItemController boxDrop = DropItemController.SpawnDrop(Vector2.zero, DropItemType.ItemBox, 0, 150);
-            testPlayer.CollectDropItem(boxDrop); // Instant +1 Weapon Level
+            testPlayer.CollectDropItem(boxDrop); // Instant +1 Weapon Level (Lv.1 -> Lv.2)
             int weaponLvAfterChest = testPlayer.GetWeaponLevel("weapon_00");
             UnityEngine.Object.DestroyImmediate(boxDrop.gameObject);
 
-            AssertTest("TC-DROP-01", "Kiểm tra thu thập 4 loại Vật phẩm rơi sau cân bằng (RedBall +15% HP, ItemEgg +25% HP & Tăng tốc, ItemBox +1 cấp Vũ khí)",
-                hpAfterRed > hpAfterHit && hasEggSpeedBuff && weaponLvAfterChest == 2,
-                $"HP: {hpAfterHit:0}->{hpAfterRed:0}, EggSpeedBuff={hasEggSpeedBuff}, WeaponLvAfterBox={weaponLvAfterChest}");
+            // Kiểm tra Rương Vũ Khí khi weapon_00 đã đạt Lv.5 còn thunderbolt đang ở Lv.3 -> bắt buộc nâng thunderbolt lên Lv.4!
+            for (int k = 0; k < 4; k++) testPlayer.EquipOrUpgradeWeapon("weapon_00"); // weapon_00 = Lv.5
+            for (int k = 0; k < 3; k++) testPlayer.EquipOrUpgradeWeapon("thunderbolt"); // thunderbolt = Lv.3
+            DropItemController boxDropLv3 = DropItemController.SpawnDrop(Vector2.zero, DropItemType.ItemBox, 0, 150);
+            testPlayer.CollectDropItem(boxDropLv3);
+            int thunderboltAfterChest = testPlayer.GetWeaponLevel("thunderbolt");
+            UnityEngine.Object.DestroyImmediate(boxDropLv3.gameObject);
+
+            AssertTest("TC-DROP-01", "Kiểm tra thu thập 4 loại Vật phẩm rơi (RedBall +15% HP, ItemEgg +25% HP & Tăng tốc, ItemBox nâng đúng vũ khí chưa Max Lv.3->Lv.4)",
+                hpAfterRed > hpAfterHit && hasEggSpeedBuff && weaponLvAfterChest == 2 && thunderboltAfterChest == 4,
+                $"HP: {hpAfterHit:0}->{hpAfterRed:0}, EggSpeedBuff={hasEggSpeedBuff}, Box1={weaponLvAfterChest}, BoxSkipMax(Lv3->Lv4)={thunderboltAfterChest}");
 
             // 11. Kiểm thử Hiệu ứng Trạng thái (Status Effects: Freezing, Burn, Bleed & Cleanse)
             EnemyController dummyEnemy = EnemyController.SpawnMonster("goblin", new Vector2(3f, 0f), 1.0f);
@@ -573,6 +562,44 @@ namespace GrindAndGlory.Editor
             if (GUILayout.Button("Game Over", GUILayout.Height(26)))
                 GrindAndGloryEditorSetup.OpenGameOverSceneEditor();
             EditorGUILayout.EndHorizontal();
+        }
+    }
+
+    [CustomEditor(typeof(GrindAndGloryUI))]
+    public class GrindAndGloryUIInspector : UnityEditor.Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            GrindAndGloryUI ui = (GrindAndGloryUI)target;
+            EditorGUILayout.HelpBox(
+                "GIAO DIỆN KÉO THẢ 100% (PURE DRAG & DROP UI PREFAB):\n" +
+                "• Bấm các nút dưới đây để bật nhanh Panel muốn chỉnh sửa ngay trên Scene View hoặc Prefab Mode.\n" +
+                "• Dùng phím [T] (Rect Tool) để kéo thả tự do vị trí/kích thước Nút bấm, Thanh máu (Image Filled), Ô Vũ khí (EquipmentSlotUI)!",
+                MessageType.Info);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Menu Chính", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.MainMenu);
+            if (GUILayout.Button("Chọn Tướng/Màn", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.PreGameSetup);
+            if (GUILayout.Button("Thương Gia", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.MerchantShop);
+            if (GUILayout.Button("HUD Chiến Đấu", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.Playing);
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Thẻ Lên Cấp", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.LevelUpSelection);
+            if (GUILayout.Button("Tạm Dừng", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.Paused);
+            if (GUILayout.Button("Chiến Thắng", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.Victory);
+            if (GUILayout.Button("Thất Bại", GUILayout.Height(24))) SwitchPanel(ui, GameFlowState.Defeat);
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.Space(8);
+            DrawDefaultInspector();
+        }
+
+        private static void SwitchPanel(GrindAndGloryUI ui, GameFlowState state)
+        {
+            ui.SetEditorActivePanel(state);
+            EditorUtility.SetDirty(ui);
+            SceneView.RepaintAll();
         }
     }
 }

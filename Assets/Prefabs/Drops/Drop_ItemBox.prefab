@@ -146,7 +146,7 @@ MonoBehaviour:
   ItemType: 3
   ExpValue: 0
   GoldValue: 150
-  _spriteRenderer: {fileID: 0}
+  _spriteRenderer: {fileID: 54615193281477493}
 --- !u!114 &2194825870106608855
 MonoBehaviour:
   m_ObjectHideFlags: 0
