@@ -5,10 +5,10 @@ namespace GrindAndGlory
 {
     public enum DropItemType
     {
-        EnergyCapsule = 0, // Hạt Kinh Nghiệm (energy_capsules)
-        RedBall = 1,       // Cầu Sinh Lực 1 (redball) - 30% HP
-        ItemEgg = 2,       // Cầu Sinh Lực 2 (item_egg) - 50% HP + Speed buff
-        ItemBox = 3        // Rương Vũ Khí (item_box / golden_mimic) - Nâng cấp vũ khí 1-2 cấp + Gold
+        EnergyCapsule = 0, // Hạt Kinh Nghiệm (energy_capsules) - EXP + Gold
+        RedBall = 1,       // Cầu Sinh Lực 1 (redball) - Hồi 15% HP tối đa + Thanh tẩy bất lợi
+        ItemEgg = 2,       // Cầu Sinh Lực 2 (item_egg) - Hồi 25% HP tối đa + Thanh tẩy + Tăng 25% tốc độ trong 5s
+        ItemBox = 3        // Rương Vũ Khí (item_box) - Ưu tiên nâng +1 cấp vũ khí chưa max Lv.5 + Gold (150G/250G/350G)
     }
 
     public class FloatingTextPopup : MonoBehaviour
