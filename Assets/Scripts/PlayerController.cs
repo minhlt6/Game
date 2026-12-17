@@ -118,21 +118,25 @@ namespace GrindAndGlory
         public float PlayerBurnRemaining => Mathf.Max(0f, _playerBurnTimer);
         public float PlayerBleedRemaining => Mathf.Max(0f, _playerBleedTimer);
 
+        // Đặt Instance về null khi reset scene/trạng thái
         public static void ClearInstance()
         {
             Instance = null;
         }
 
+        // Gán Singleton Instance khi object khởi tạo
         private void Awake()
         {
             Instance = this;
         }
 
+        // Giải phóng Instance nếu object bị hủy
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
         }
 
+        // Nạp dữ liệu tướng, reset chỉ số/trạng thái, trang bị vũ khí đầu và dựng visual nhân vật
         public void InitializeHero(HeroId heroId)
         {
             Instance = this;
@@ -180,12 +184,21 @@ namespace GrindAndGlory
             if (_animator == null) _animator = gameObject.AddComponent<SpriteAnimator>();
             _animator.Initialize(HeroDef.AssetFolder, 58f, 10f, false);
 
-            CreateWorldPlayerHud();
+            Transform oldWorldHud = transform.Find("PlayerWorldHP");
+            if (oldWorldHud != null)
+            {
+                if (Application.isPlaying) Destroy(oldWorldHud.gameObject);
+                else DestroyImmediate(oldWorldHud.gameObject);
+            }
+            _worldHpFill = null;
+            _worldDashFill = null;
+            _worldDashRoot = null;
             CreateMouseCrosshairVisual();
             RebuildMountedWeaponVisuals();
             UpdateAuraVisual();
         }
 
+        // Tạo object tâm ngắm chuột (MouseCrosshair)
         private void CreateMouseCrosshairVisual()
         {
             Transform oldCross = transform.Find("MouseCrosshair");
@@ -210,6 +223,7 @@ namespace GrindAndGlory
             sr.sortingOrder = 3200;
         }
 
+        // Vẽ sprite tâm ngắm bằng code (Texture2D 64x64) và cache lại
         private static Sprite GetOrCreateCrosshairSprite()
         {
             if (_cachedCrosshairSprite != null) return _cachedCrosshairSprite;
@@ -250,75 +264,7 @@ namespace GrindAndGlory
             return _cachedCrosshairSprite;
         }
 
-        private void CreateWorldPlayerHud()
-        {
-            Transform hudRoot = transform.Find("PlayerWorldHP");
-            Sprite white = ResourceCache.GetWhiteSprite();
-
-            if (hudRoot == null)
-            {
-                GameObject root = new GameObject("PlayerWorldHP");
-                root.transform.SetParent(transform, false);
-                root.transform.localPosition = new Vector3(0f, -0.25f, 0f);
-                hudRoot = root.transform;
-
-                GameObject bg = new GameObject("BG");
-                bg.transform.SetParent(hudRoot, false);
-                bg.transform.localScale = new Vector3(1.1f, 0.13f, 1f);
-                SpriteRenderer bgsr = bg.AddComponent<SpriteRenderer>();
-                bgsr.sprite = white;
-                bgsr.color = new Color(0.08f, 0.08f, 0.1f, 0.9f);
-                bgsr.sortingOrder = 2500;
-
-                GameObject fill = new GameObject("Fill");
-                fill.transform.SetParent(hudRoot, false);
-                fill.transform.localScale = new Vector3(1.06f, 0.09f, 1f);
-                SpriteRenderer fsr = fill.AddComponent<SpriteRenderer>();
-                fsr.sprite = white;
-                fsr.color = new Color(0.2f, 0.95f, 0.35f, 1f);
-                fsr.sortingOrder = 2501;
-                _worldHpFill = fill.transform;
-            }
-            else if (_worldHpFill == null)
-            {
-                _worldHpFill = hudRoot.Find("Fill");
-            }
-
-            // Thanh hồi chiêu Lướt (Dash) mảnh màu xanh Cyan ngay dưới thanh máu nhân vật
-            Transform existingDash = hudRoot.Find("DashBar");
-            if (existingDash == null)
-            {
-                GameObject dashRoot = new GameObject("DashBar");
-                dashRoot.transform.SetParent(hudRoot, false);
-                dashRoot.transform.localPosition = new Vector3(0f, -0.105f, 0f);
-                _worldDashRoot = dashRoot;
-
-                GameObject dbg = new GameObject("DashBG");
-                dbg.transform.SetParent(dashRoot.transform, false);
-                dbg.transform.localScale = new Vector3(1.1f, 0.065f, 1f);
-                SpriteRenderer dbgsr = dbg.AddComponent<SpriteRenderer>();
-                dbgsr.sprite = white;
-                dbgsr.color = new Color(0.05f, 0.08f, 0.14f, 0.85f);
-                dbgsr.sortingOrder = 2500;
-
-                GameObject dfill = new GameObject("DashFill");
-                dfill.transform.SetParent(dashRoot.transform, false);
-                dfill.transform.localScale = new Vector3(1.06f, 0.042f, 1f);
-                _worldDashFillRenderer = dfill.AddComponent<SpriteRenderer>();
-                _worldDashFillRenderer.sprite = white;
-                _worldDashFillRenderer.color = new Color(0.25f, 0.92f, 1f, 1f);
-                _worldDashFillRenderer.sortingOrder = 2501;
-                _worldDashFill = dfill.transform;
-            }
-            else
-            {
-                _worldDashRoot = existingDash.gameObject;
-                _worldDashFill = existingDash.Find("DashFill");
-                if (_worldDashFill != null) _worldDashFillRenderer = _worldDashFill.GetComponent<SpriteRenderer>();
-            }
-            UpdateWorldDashBar(0f);
-        }
-
+        // Tính lại MaxHP, Attack, Endurance, Speed theo cấp hiện tại + nâng cấp Shop
         private void RecalculateStatsForCurrentLevel(int shopHp = -1, int shopAtk = -1, int shopEnd = -1, int shopSpd = -1)
         {
             if (shopHp < 0) shopHp = SaveSystem.GetShopLevel("GG_Shop_HP");
@@ -338,9 +284,9 @@ namespace GrindAndGlory
             {
                 CurrentHP = Mathf.Min(MaxHP, CurrentHP + (MaxHP - prevMax));
             }
-            UpdateWorldHpBar();
         }
 
+        // Trả về giáp thực tế (cộng thêm từ nội tại Giáp Cứng)
         public float GetEffectiveEndurance()
         {
             int giapLv = GetPassiveLevel("giap_cung");
@@ -348,6 +294,7 @@ namespace GrindAndGlory
             return BaseEnduranceStat + bonus;
         }
 
+        // Trả về tốc độ chạy (tính Thần Tốc, buff trứng, làm chậm Boss và tốc độ Dash)
         public float GetEffectiveMoveSpeed()
         {
             int thanTocLv = GetPassiveLevel("than_toc");
@@ -358,6 +305,7 @@ namespace GrindAndGlory
             return BaseSpeedStat * mult;
         }
 
+        // Tính hệ số tốc độ đánh theo Thần Tốc và BaseSpeedStat
         public float GetAttackSpeedMultiplier()
         {
             int thanTocLv = GetPassiveLevel("than_toc");
@@ -366,6 +314,7 @@ namespace GrindAndGlory
             return mult * spdBonus;
         }
 
+        // Tính bán kính hút hạt EXP/vật phẩm (cộng thêm từ Từ Trường)
         public float GetPickupMagnetRadius()
         {
             int magnetLv = GetPassiveLevel("tu_truong");
@@ -373,16 +322,19 @@ namespace GrindAndGlory
             return 2.4f * mult;
         }
 
+        // Lấy cấp độ hiện tại của kỹ năng nội tại
         public int GetPassiveLevel(string skillId)
         {
             return EquippedPassives.TryGetValue(skillId, out int lv) ? lv : 0;
         }
 
+        // Lấy cấp độ hiện tại của vũ khí
         public int GetWeaponLevel(string weaponId)
         {
             return EquippedWeapons.TryGetValue(weaponId, out int lv) ? lv : 0;
         }
 
+        // Tính sát thương thực tế của vũ khí để hiển thị lên HUD/thẻ bài
         public float GetComputedWeaponDamage(string weaponId)
         {
             if (!GameDatabase.Weapons.TryGetValue(weaponId, out WeaponDefinition wDef)) return 0f;
@@ -391,6 +343,7 @@ namespace GrindAndGlory
             return GameDatabase.CalculateWeaponDamage(wDef.BaseDamage, BaseAttackStat, wLv, cuongLucLv);
         }
 
+        // Tính thời gian hồi chiêu thực tế của vũ khí
         public float GetComputedWeaponCooldown(string weaponId)
         {
             if (!GameDatabase.Weapons.TryGetValue(weaponId, out WeaponDefinition wDef)) return 1f;
@@ -399,6 +352,7 @@ namespace GrindAndGlory
             return baseCd / Mathf.Max(0.5f, GetAttackSpeedMultiplier());
         }
 
+        // Trang bị vũ khí mới (tối đa 6 ô) hoặc nâng cấp (+1 cấp, tối đa Lv.5) rồi dựng lại hình ảnh vũ khí
         public void EquipOrUpgradeWeapon(string weaponId)
         {
             if (!GameDatabase.Weapons.ContainsKey(weaponId)) return;
@@ -417,6 +371,7 @@ namespace GrindAndGlory
             UpdateAuraVisual();
         }
 
+        // Kiểm tra vũ khí có hiển thị trên tay/vai nhân vật không
         private static bool IsHoldableWeapon(string weaponId)
         {
             return weaponId == "weapon_00" ||
@@ -427,6 +382,7 @@ namespace GrindAndGlory
                    weaponId == "weapon_08";
         }
 
+        // Dựng lại các sprite vũ khí cầm tay và vũ khí nổi quanh vai
         private void RebuildMountedWeaponVisuals()
         {
             Transform oldContainer = transform.Find("MountedWeaponsRoot");
@@ -511,6 +467,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Tạo độ giật nòng, xoay vũ khí đúng hướng bắn và sinh tia lửa đầu nòng
         private Vector2 TriggerWeaponFireVisual(string weaponId, Vector2 aimDir, Color flashColor)
         {
             Vector2 normAim = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : Vector2.right;
@@ -534,6 +491,7 @@ namespace GrindAndGlory
             return fallbackMuzzle;
         }
 
+        // Xoay vũ khí theo hướng ngắm, nhấp nhô vũ khí phụ, cập nhật tâm ngắm chuột và sortingOrder
         private void UpdateMountedWeaponsAimAndSorting(float dt)
         {
             Vector2 targetDir = GetSmartTargetDirection(9.5f, false);
@@ -609,6 +567,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Trang bị hoặc nâng cấp kỹ năng nội tại (tối đa Lv.2)
         public void EquipOrUpgradePassive(string passiveId)
         {
             if (!GameDatabase.PassiveSkills.ContainsKey(passiveId)) return;
@@ -622,6 +581,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Bật/tắt và phóng to vòng Hào Quang Thức Tỉnh theo cấp độ
         private void UpdateAuraVisual()
         {
             int auraLv = GetWeaponLevel("awaken_aura");
@@ -655,6 +615,7 @@ namespace GrindAndGlory
             _auraVisualObj.transform.localScale = Vector3.one * (1.65f * radiusMult);
         }
 
+        // Gắn hiệu ứng Bỏng lửa / Chảy máu lên nhân vật
         public void ApplyMonsterStatusEffect(bool burn, bool bleed)
         {
             if (IsDead || GodMode || _dashActiveTimer > 0f || Time.time < _contactGraceUntil) return;
@@ -673,13 +634,15 @@ namespace GrindAndGlory
             RefreshPlayerStatusVfx();
         }
 
-                public void ApplyBossSlow(float duration)
+        // Gắn hiệu ứng làm chậm từ Boss
+        public void ApplyBossSlow(float duration)
         {
             if (IsDead || GodMode || _dashActiveTimer > 0f || Time.time < _contactGraceUntil) return;
             _bossSlowTimer = Mathf.Max(_bossSlowTimer, duration);
             FloatingTextPopup.Spawn(transform.position + Vector3.up, "CHẬM CHÂN", new Color(0.5f, 0.85f, 1f), 0.13f);
         }
 
+        // Xóa sạch mọi hiệu ứng xấu (khi nhặt cầu máu hoặc chết)
         public void CleanseStatusEffects()
         {
             _bossSlowTimer = 0f;
@@ -688,6 +651,7 @@ namespace GrindAndGlory
             RefreshPlayerStatusVfx();
         }
 
+        // Xóa làm chậm và giảm nửa thời gian bỏng/chảy máu khi lướt né
         private void MitigateStatusEffectsOnDash()
         {
             _bossSlowTimer = 0f;
@@ -698,6 +662,7 @@ namespace GrindAndGlory
             RefreshPlayerStatusVfx();
         }
 
+        // Đếm số quái tiêu diệt để kích hoạt nội tại Hồi Phục (mỗi 12 quái)
         public void NotifyEnemyKilled()
         {
             if (IsDead) return;
@@ -716,6 +681,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Bật/tắt hoạt ảnh Bỏng lửa / Chảy máu trên thân nhân vật
         private void RefreshPlayerStatusVfx()
         {
             bool active = _playerBurnTimer > 0f || _playerBleedTimer > 0f;
@@ -741,6 +707,7 @@ namespace GrindAndGlory
             _statusVfxAnim.Initialize(folder, 64f, 12f, false, true, "attack");
         }
 
+        // Vòng lặp chính: đếm timer, rút máu DoT, đổi chế độ ngắm (T), di chuyển, lướt né, xoay hào quang và tự động bắn
         private void Update()
         {
             if (IsDead) return;
@@ -751,7 +718,6 @@ namespace GrindAndGlory
 
             if (_dashCooldownTimer > 0f) _dashCooldownTimer = Mathf.Max(0f, _dashCooldownTimer - dt);
             if (_dashActiveTimer > 0f) _dashActiveTimer = Mathf.Max(0f, _dashActiveTimer - dt);
-            UpdateWorldDashBar(dt);
             if (_eggSpeedBuffTimer > 0f) _eggSpeedBuffTimer -= dt;
             if (_hurtFlashTimer > 0f)
             {
@@ -778,7 +744,6 @@ namespace GrindAndGlory
                         float tickPerEffect = Mathf.Max(4f, MaxHP * 0.04f);
                         float dotDmg = (hadBurn ? tickPerEffect : 0f) + (hadBleed ? tickPerEffect : 0f);
                         CurrentHP = Mathf.Max(0f, CurrentHP - dotDmg);
-                        UpdateWorldHpBar();
                         FloatingTextPopup.Spawn(transform.position, $"-{Mathf.RoundToInt(dotDmg)}", new Color(1f, 0.5f, 0.2f), 0.12f);
                         if (CurrentHP <= 0f)
                         {
@@ -881,6 +846,7 @@ namespace GrindAndGlory
             UpdateAutoAttackWeapons(dt);
         }
 
+        // Đếm ngược hồi chiêu từng vũ khí và kích hoạt bắn khi sẵn sàng
         private void UpdateAutoAttackWeapons(float dt)
         {
             float atkSpeedMult = GetAttackSpeedMultiplier();
@@ -908,6 +874,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Tính hướng ngắm theo 3 chế độ (MouseCursor, AutoTarget ưu tiên Boss, MoveDirection)
         private Vector2 GetSmartTargetDirection(float maxRange, bool isMeleeCleave)
         {
             Vector2 moveDir = LastMoveDirection.sqrMagnitude > 0.01f ? LastMoveDirection.normalized : Vector2.right;
@@ -962,6 +929,7 @@ namespace GrindAndGlory
             return moveDir;
         }
 
+        // Thực thi đòn đánh/kỹ năng riêng cho từng loại trong 9 vũ khí
         private void FireWeapon(WeaponDefinition wDef, int wLv, int cuongLucLv)
         {
             // Công thức từ Phần 3.1 (đã cân bằng):
@@ -1107,6 +1075,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Nhận sát thương từ quái/Boss, áp dụng DoT, nháy đỏ, rung camera và kiểm tra tử vong
         public void TakeDamageFromMonster(float monsterStrength, string attackerName = "", bool appliesBurn = false, bool appliesBleed = false)
         {
             if (IsDead || GodMode || _dashActiveTimer > 0f || Time.time < _contactGraceUntil) return;
@@ -1115,7 +1084,6 @@ namespace GrindAndGlory
             _contactGraceUntil = Application.isPlaying ? (Time.time + 0.35f) : -1f;
             float dmgTaken = GameDatabase.CalculateDamageTaken(monsterStrength, GetEffectiveEndurance());
             CurrentHP = Mathf.Max(0f, CurrentHP - dmgTaken);
-            UpdateWorldHpBar();
 
             FloatingTextPopup.Spawn(transform.position, $"-{Mathf.RoundToInt(dmgTaken)}", new Color(1f, 0.25f, 0.25f), 0.15f);
             if (GrindAndGloryManager.Instance != null)
@@ -1140,56 +1108,18 @@ namespace GrindAndGlory
             }
         }
 
+        // Hồi máu cho nhân vật và hiện popup +HP
         public void Heal(float amount, bool showPopup = true)
         {
             if (IsDead || amount <= 0f) return;
             CurrentHP = Mathf.Min(MaxHP, CurrentHP + amount);
-            UpdateWorldHpBar();
             if (showPopup)
             {
                 FloatingTextPopup.Spawn(transform.position, $"+{Mathf.RoundToInt(amount)} HP", new Color(0.25f, 1f, 0.45f), 0.14f);
             }
         }
 
-        private void UpdateWorldHpBar()
-        {
-            if (_worldHpFill == null) return;
-            float ratio = Mathf.Clamp01(CurrentHP / Mathf.Max(1f, MaxHP));
-            _worldHpFill.localScale = new Vector3(1.06f * ratio, 0.09f, 1f);
-            _worldHpFill.localPosition = new Vector3(-1.06f * (1f - ratio) * 0.5f, 0f, 0f);
-        }
-
-        private void UpdateWorldDashBar(float dt)
-        {
-            if (_worldDashFill == null) return;
-            float readyRatio = 1f - Mathf.Clamp01(_dashCooldownTimer / DashCooldownMax);
-            _worldDashFill.localScale = new Vector3(1.06f * readyRatio, 0.042f, 1f);
-            _worldDashFill.localPosition = new Vector3(-1.06f * (1f - readyRatio) * 0.5f, 0f, 0f);
-
-            if (_dashCooldownTimer > 0.01f)
-            {
-                _dashReadyVisibleTimer = 1.2f;
-                if (_worldDashRoot != null && !_worldDashRoot.activeSelf) _worldDashRoot.SetActive(true);
-                if (_worldDashFillRenderer != null) _worldDashFillRenderer.color = new Color(0.28f, 0.72f, 0.95f, 0.95f);
-            }
-            else
-            {
-                if (_worldDashFillRenderer != null) _worldDashFillRenderer.color = new Color(0.35f, 1f, 0.95f, 1f);
-                if (Application.isPlaying && _worldDashRoot != null)
-                {
-                    if (_dashReadyVisibleTimer > 0f)
-                    {
-                        _dashReadyVisibleTimer -= dt;
-                        _worldDashRoot.SetActive(true);
-                    }
-                    else
-                    {
-                        _worldDashRoot.SetActive(false);
-                    }
-                }
-            }
-        }
-
+        // Xử lý nhặt hạt EXP, Cầu Sinh Lực (RedBall, ItemEgg) và Rương Vũ Khí (ItemBox)
         public void CollectDropItem(DropItemController drop)
         {
             if (drop == null || IsDead) return;
@@ -1266,6 +1196,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Cộng EXP, kiểm tra vượt ngưỡng lên cấp, tăng chỉ số và mở bảng chọn 3 thẻ nâng cấp
         public void GainExp(int expAmount)
         {
             if (expAmount <= 0 || IsDead) return;
@@ -1285,6 +1216,7 @@ namespace GrindAndGlory
             }
         }
 
+        // Tạo danh sách 3 thẻ nâng cấp hợp lệ (lọc trùng, lọc max cấp, chặn quá 6 vũ khí)
         public List<UpgradeOption> GenerateUpgradeChoices()
         {
             List<UpgradeOption> pool = new List<UpgradeOption>();
@@ -1381,6 +1313,7 @@ namespace GrindAndGlory
             return result;
         }
 
+        // Gợi ý các vũ khí/nội tại đặc trưng theo từng tướng và mốc cấp
         private List<string> GetPreferredMilestoneIds(HeroId id, int level)
         {
             List<string> list = new List<string>();
@@ -1408,6 +1341,7 @@ namespace GrindAndGlory
             return list;
         }
 
+        // Áp dụng thẻ nâng cấp người chơi đã chọn
         public void ApplyUpgradeOption(UpgradeOption opt)
         {
             if (opt == null) return;
